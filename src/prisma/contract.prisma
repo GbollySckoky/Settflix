@@ -1,21 +1,89 @@
-// use prisma-8
-
-model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum MerchantRole {
+  OWNER
+  ADMIN
+  DEVELOPER
+  FINANCE
+  VIEWER
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+model User {
+  id                 String  @id @default(uuid())
+  firstName          String
+  lastName           String
+  email              String  @unique
+  passwordHash       String
+  emailVerified      Boolean @default(false)
+
+  memberships     MerchantMember[]
+  sentInvitations MerchantInvitation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Merchant {
+  id           String @id @default(uuid())
+  businessName String
+  website      String
+  country      String
+
+  members     MerchantMember[]
+  invitations MerchantInvitation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MerchantMember {
+  id                   String       @id @default(uuid())
+  merchantId           String
+  userId               String
+  role                 MerchantRole
+  merchantInvitationId String?     @unique
+
+  merchant Merchant @relation(fields: [merchantId],references: [id])
+
+  user User @relation(fields: [userId],references: [id])
+
+  merchantInvitation MerchantInvitation? @relation(fields: [merchantInvitationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, merchantId])
+  @@index([merchantId])
+}
+
+model MerchantInvitation {
+  id           String           @id @default(uuid())
+  merchantId   String
+  invitedById  String
+  firstName    String
+  lastName     String
+  email        String
+  passwordHash String?
+  role         MerchantRole
+  tokenHash    String           @unique
+  status       InvitationStatus @default(PENDING)
+
+  expiresAt  DateTime
+  acceptedAt DateTime?
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  invitedBy User @relation(fields: [invitedById], references: [id])
+
+  member MerchantMember?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([merchantId, email])
 }
