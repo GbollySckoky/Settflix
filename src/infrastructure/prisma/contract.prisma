@@ -1,3 +1,5 @@
+// use prisma-8
+
 enum MerchantRole {
   OWNER
   ADMIN
@@ -14,22 +16,25 @@ enum InvitationStatus {
 }
 
 model User {
-  id                 String  @id @default(uuid())
+  id                 String  @id @onCreate(uuid())
   firstName          String
   lastName           String
   email              String  @unique
   passwordHash       String
   emailVerified      Boolean @default(false)
+  verificationCode   String
+  verificationAttempts Int   @default(0)
+  verificationCodeExpiresAt DateTime
 
   memberships     MerchantMember[]
   sentInvitations MerchantInvitation[]
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
 }
 
 model Merchant {
-  id           String @id @default(uuid())
+  id           String @id @onCreate(uuid())
   businessName String
   website      String
   country      String
@@ -38,11 +43,11 @@ model Merchant {
   invitations MerchantInvitation[]
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
 }
 
 model MerchantMember {
-  id                   String       @id @default(uuid())
+  id                   String       @id @onCreate(uuid())
   merchantId           String
   userId               String
   role                 MerchantRole
@@ -55,14 +60,14 @@ model MerchantMember {
   merchantInvitation MerchantInvitation? @relation(fields: [merchantInvitationId], references: [id])
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
 
   @@unique([userId, merchantId])
   @@index([merchantId])
 }
 
 model MerchantInvitation {
-  id           String           @id @default(uuid())
+  id           String           @id @onCreate(uuid())
   merchantId   String
   invitedById  String
   firstName    String
@@ -83,7 +88,7 @@ model MerchantInvitation {
   member MerchantMember?
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
 
   @@index([merchantId, email])
 }
