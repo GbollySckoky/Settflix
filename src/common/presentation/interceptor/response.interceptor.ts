@@ -9,7 +9,6 @@ import { map, type Observable } from 'rxjs';
 /**
  * Interceptors allow you to execute additional logic before and after your controller handler runs.
  * They are particularly useful for response formatting, performance monitoring, caching and execution logging.
- * For example, just as your exception filter centralizes error responses, an interceptor can centralize successful responses.
  */
 
 interface SuccessResponse<T> {
