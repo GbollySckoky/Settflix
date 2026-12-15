@@ -1,20 +1,20 @@
 // JWT.STATEGY.TS
 // DEFINES THE STRATEGY FOR HOW AUTHENTICATION SHOULE BE IMPLEMENTED IN THIS PROJECT/ APP
-//  JWT AUTHENTICATION IS A METHOD OF AUTHENTICATION THAT USES JSON WEB TOKENS (JWT) TO 
+//  JWT AUTHENTICATION IS A METHOD OF AUTHENTICATION THAT USES JSON WEB TOKENS (JWT) TO
 // VERIFY THE IDENTITY OF USERS AND GRANT THEM ACCESS TO RESOURCES.
-//  IT IS A SECURE AND SCALABLE WAY TO HANDLE AUTHENTICATION IN MODERN WEB APPLICATIONS, 
+//  IT IS A SECURE AND SCALABLE WAY TO HANDLE AUTHENTICATION IN MODERN WEB APPLICATIONS,
 // PARTICULARLY IN SINGLE-PAGE APPLICATIONS (SPAS) AND MOBILE APPS.
-//  JWT AUTHENTICATION INVOLVES GENERATING A TOKEN ON THE SERVER-SIDE WHEN A USER LOGS IN, WHICH IS THEN SENT TO THE CLIENT AND STORED (USUALLY IN LOCAL STORAGE OR COOKIES). 
+//  JWT AUTHENTICATION INVOLVES GENERATING A TOKEN ON THE SERVER-SIDE WHEN A USER LOGS IN, WHICH IS THEN SENT TO THE CLIENT AND STORED (USUALLY IN LOCAL STORAGE OR COOKIES).
 //  FOR SUBSEQUENT REQUESTS, THE CLIENT SENDS THIS TOKEN BACK TO THE SERVER, WHERE IT IS VERIFIED TO GRANT ACCESS TO PROTECTED RESOURCES.
 
-import { Injectable } from "@nestjs/common";
-import { PassportStrategy } from "@nestjs/passport";
+import { Injectable } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
-import type { Role } from '../../../../common/presentation/enum/role.enum.js';
+import { UnauthorizedException } from '@nestjs/common';
 
 /**
- * PASSPORT STRATEGY FOR JWT AUTHENTICATION 
+ * PASSPORT STRATEGY FOR JWT AUTHENTICATION
  *  IT EXTRACTS THE JWT TOKEN FROM THE AUTHORIZATION HEADER OF THE REQUEST,
  *  VERIFIES IT USING THE SECRET KEY, AND THEN PROVIDES THE PAYLOAD TO THE REQUEST HANDLER.
  *  THIS STRATEGY IS USED IN CONJUNCTION WITH GUARDS TO PROTECT ROUTES THAT REQUIRE AUTHENTICATION.
@@ -36,28 +36,21 @@ API key strategy	Merchant API key
 For Settlix, a merchant dashboard might use JWT authentication, while an external merchant application might authenticate using an API key.
  */
 
-
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-    constructor(configService: ConfigService) {
-        super({
-            // Extracts the JWT from the incoming request header.
-            jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-            // Ensures expired tokens are rejected.
-            ignoreExpiration: false,
-            secretOrKey: configService.getOrThrow<string>('JWT_SECRET_KEY'),
-        });
-    }
+  constructor(configService: ConfigService) {
+    super({
+      // Extracts the JWT from the incoming request header.
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      // Ensures expired tokens are rejected.
+      ignoreExpiration: false,
+      secretOrKey: configService.getOrThrow<string>('JWT_SECRET_KEY'),
+    });
+  }
 
-    async validate(payload: { 
-        sub: string; 
-        email: string; 
-        role: Role; 
-    }): Promise<{ userId: string; email: string, role: Role }> {
-        return { 
-            userId: payload.sub, 
-            email: payload.email,
-            role: payload.role
-        };
-    }
+  validate(payload: { sub: string; email: string }) {
+    if (!payload.sub || typeof payload.sub !== 'string')
+      throw new UnauthorizedException();
+    return { userId: payload.sub, email: payload.email };
+  }
 }

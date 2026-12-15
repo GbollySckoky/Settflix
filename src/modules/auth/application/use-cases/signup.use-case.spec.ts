@@ -20,6 +20,9 @@ it('stores a hashed password and a verifiable code', async () => {
   const signup = new SignupUseCase(
     {
       create,
+      existsById: vi.fn(),
+      replaceVerificationCode: vi.fn(),
+      verifyEmail: vi.fn(),
       findForLogin: vi.fn(),
       findForVerification: vi.fn(),
       setVerificationAttempts: vi.fn(),

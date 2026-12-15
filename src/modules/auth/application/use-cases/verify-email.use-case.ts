@@ -1,5 +1,5 @@
 import { MAX_VERIFICATION_ATTEMPTS } from '../../domain/auth.constant.js';
-import { Role } from '../../../../common/presentation/enum/role.enum.js';
+
 import {
   Injectable,
   BadRequestException,
@@ -48,10 +48,12 @@ export class VerifyEmailUseCase {
       throw new ConflictException('Invalid verification code');
     }
 
+    if (!(await this.users.verifyEmail(user.id, user.verificationCode)))
+      throw new BadRequestException('Invalid or expired verification code');
     return {
       message: 'Account verified successfully',
 
-      ...this.tokens.signToken(user.id, user.email, Role.OWNER),
+      ...this.tokens.signToken(user.id, user.email),
     };
   }
 }

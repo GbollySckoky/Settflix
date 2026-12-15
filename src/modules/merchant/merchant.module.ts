@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../../infrastructure/database/prisma.module.js';
+import { AccountMailer } from '../../infrastructure/mail/account-mailer.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { CreateMerchantUseCase } from './application/use-cases/create-merchant.use-case.js';
+import { MerchantMemberUseCase } from './application/use-cases/merchant-member.use-case.js';
+import { GetMerchantUseCase } from './application/use-cases/get-merchant.use-case.js';
+import { MerchantRepository } from './domain/repository/merchant.repository.js';
+import { PrismaMerchantRepository } from './infrastructure/repositories/prisma-merchant.repository.js';
+import { MerchantController } from './presentation/controller/merchant.controller.js';
+
+@Module({
+  imports: [AuthModule, PrismaModule],
+  controllers: [MerchantController],
+  providers: [
+    CreateMerchantUseCase,
+    GetMerchantUseCase,
+    MerchantMemberUseCase,
+    AccountMailer,
+    { provide: MerchantRepository, useClass: PrismaMerchantRepository },
+  ],
+})
+export class MerchantModule {}
