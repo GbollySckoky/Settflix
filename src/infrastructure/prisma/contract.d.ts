@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'6a593fa31abb6133fc7309787a7d5719fec023e758b978c40be00261721c6409'>;
+  StorageHashBase<'3219dbef42d39c0ad31cb36606c744c2dbd33834072b252618fdea5a88e2b207'>;
 export type ExecutionHash =
   ExecutionHashBase<'a482d76c95c660760ec2ff3d0df594da0fe26155608abb97ed65073af10cf43c'>;
 export type ProfileHash =
@@ -348,12 +348,14 @@ export namespace Models {
     businessName: FieldOutputTypes['public']['Merchant']['businessName'];
     country: FieldOutputTypes['public']['Merchant']['country'];
     createdAt: FieldOutputTypes['public']['Merchant']['createdAt'];
+    createdById: FieldOutputTypes['public']['Merchant']['createdById'];
     id: FieldOutputTypes['public']['Merchant']['id'];
     updatedAt: FieldOutputTypes['public']['Merchant']['updatedAt'];
     website: FieldOutputTypes['public']['Merchant']['website'];
+    createdBy: public_User;
     invitations: public_MerchantInvitation[];
     members: public_MerchantMember[];
-    readonly [RelationKeys]?: 'invitations' | 'members';
+    readonly [RelationKeys]?: 'createdBy' | 'invitations' | 'members';
   };
   export type public_MerchantInvitation = {
     acceptedAt: FieldOutputTypes['public']['MerchantInvitation']['acceptedAt'];
@@ -400,9 +402,10 @@ export namespace Models {
     verificationAttempts: FieldOutputTypes['public']['User']['verificationAttempts'];
     verificationCode: FieldOutputTypes['public']['User']['verificationCode'];
     verificationCodeExpiresAt: FieldOutputTypes['public']['User']['verificationCodeExpiresAt'];
+    createdMerchants: public_Merchant[];
     memberships: public_MerchantMember[];
     sentInvitations: public_MerchantInvitation[];
-    readonly [RelationKeys]?: 'memberships' | 'sentInvitations';
+    readonly [RelationKeys]?: 'createdMerchants' | 'memberships' | 'sentInvitations';
   };
 }
 
@@ -455,6 +458,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly createdById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -477,8 +486,28 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Merchant_createdById_idx_8bf640ed';
+                  readonly prefix: 'Merchant_createdById_idx';
+                  readonly columns: readonly ['createdById'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Merchant';
+                    readonly columns: readonly ['createdById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly MerchantInvitation: {
               columns: {
@@ -871,6 +900,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly createdById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -889,6 +922,15 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly createdBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['createdById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly invitations: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -919,6 +961,7 @@ type ContractBase = Omit<
                 readonly businessName: { readonly column: 'businessName' };
                 readonly country: { readonly column: 'country' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly createdById: { readonly column: 'createdById' };
                 readonly id: { readonly column: 'id' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly website: { readonly column: 'website' };
@@ -1204,6 +1247,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly createdMerchants: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Merchant';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['createdById'];
+                };
+              };
               readonly memberships: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
