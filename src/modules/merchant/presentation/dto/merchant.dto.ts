@@ -1,12 +1,22 @@
-import { IsString } from "class-validator";
+import { IsString, IsEmail, IsIn, Matches, IsUrl } from 'class-validator';
+import {
+  invitationRoles,
+  type InvitationRole,
+} from '../../domain/entities/merchant.entity.js';
 
 export class MerchantDto {
-    @IsString()
-    businessName: string;
+  @IsString() @Matches(/\S/) businessName: string;
+  @IsUrl() website: string;
+  @IsString() @Matches(/\S/) country: string;
+}
 
-    @IsString()
-    website: string;
+export class InviteMemberDto {
+  @IsEmail() email: string;
+  @IsString() @Matches(/\S/) firstName: string;
+  @IsString() @Matches(/\S/) lastName: string;
+  @IsIn(invitationRoles) role: InvitationRole;
+}
 
-    @IsString()
-    country: string;
+export class AcceptInvitationDto {
+  @Matches(/^[a-f0-9]{64}$/) token: string;
 }

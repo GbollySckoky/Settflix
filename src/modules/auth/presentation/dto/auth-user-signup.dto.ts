@@ -1,19 +1,30 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsOptional,
+  Matches,
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+} from 'class-validator';
 
 export class AuthDto {
-    @IsString()
-    @IsNotEmpty()
-    firstName: string;
+  @IsOptional()
+  @Matches(/^[a-f0-9]{64}$/)
+  invitationToken?: string;
 
-    @IsString()
-    @IsNotEmpty()
-    lastName: string;
+  @IsString()
+  @IsNotEmpty()
+  firstName: string;
 
-    @IsString()
-    @IsNotEmpty()
-    email: string;
+  @IsString()
+  @IsNotEmpty()
+  lastName: string;
 
-    @IsString()
-    @IsNotEmpty()
-    passwordHash: string;
+  @IsString()
+  @IsNotEmpty()
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  @IsNotEmpty()
+  passwordHash: string;
 }

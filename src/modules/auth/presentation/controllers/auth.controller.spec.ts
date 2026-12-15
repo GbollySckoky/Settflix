@@ -1,3 +1,5 @@
+import { ResendVerificationUseCase } from '../../application/use-cases/resend-verification.use-case.js';
+import { AccountMailer } from '../../../../infrastructure/mail/account-mailer.js';
 import { Test } from '@nestjs/testing';
 import { onTestFinished } from 'vitest';
 import { SignupUseCase } from '../../application/use-cases/signup.use-case.js';
@@ -17,6 +19,8 @@ it('delegates requests and keeps the signup code out of the response', async () 
   const module = await Test.createTestingModule({
     controllers: [AuthController],
     providers: [
+      { provide: ResendVerificationUseCase, useValue: {} },
+      { provide: AccountMailer, useValue: { send: vi.fn() } },
       { provide: SignupUseCase, useValue: { execute: signup } },
       { provide: LoginUseCase, useValue: { execute: login } },
       { provide: VerifyEmailUseCase, useValue: { execute: verify } },

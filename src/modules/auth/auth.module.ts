@@ -1,3 +1,5 @@
+import { ResendVerificationUseCase } from './application/use-cases/resend-verification.use-case.js';
+import { AccountMailer } from '../../infrastructure/mail/account-mailer.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -29,6 +31,8 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
     }),
   ],
   providers: [
+    AccountMailer,
+    ResendVerificationUseCase,
     SignupUseCase,
     LoginUseCase,
     VerifyEmailUseCase,
@@ -37,6 +41,6 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
     { provide: AuthCrypto, useClass: AuthCryptoService },
     { provide: TokenIssuer, useClass: JwtTokenService },
   ],
-  exports: [SignupUseCase, LoginUseCase, VerifyEmailUseCase],
+  exports: [UserRepository, SignupUseCase, LoginUseCase, VerifyEmailUseCase],
 })
 export class AuthModule {}

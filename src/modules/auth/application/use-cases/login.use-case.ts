@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { UserRepository } from '../../domain/repositories/user.repository.js';
 import { AuthCrypto } from '../ports/auth-crypto.js';
 import { TokenIssuer } from '../ports/token.js';
@@ -13,12 +17,14 @@ export class LoginUseCase {
     private readonly tokens: TokenIssuer,
   ) {}
   async execute(dto: { email: string; passwordHash: string }) {
-    const user = await this.users.findForLogin(dto.email);
-    if (!user) throw new Error('User not found');
+    const user = await this.users.findForLogin(dto.email.toLowerCase());
+    if (!user) throw new UnauthorizedException('Invalid credentials');
     if (
       !(await this.crypto.matchesPassword(dto.passwordHash, user.passwordHash))
     )
-      throw new Error('Invalid password');
+      throw new UnauthorizedException('Invalid credentials');
+    if (!user.emailVerified)
+      throw new ForbiddenException('Verify your email first');
     return {
       message: 'Login successful',
       ...this.tokens.signToken(user.id, user.email),
