@@ -1,5 +1,5 @@
-import { MerchantRole } from "../enum/merchant.role.js";
-import { MerchantStatus } from "../enum/merchant.status.js";
+import { MerchantRole } from "../../domain/enum/merchant.role.js";
+import { MerchantStatus } from "../../domain/enum/merchant.status.js";
 
 export interface MerchantMemberInterface {
   id: string;

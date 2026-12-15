@@ -14,7 +14,12 @@ it('signs the authenticated identity without granting a merchant role', async ()
   const query = {
     whereUnique: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
-    first: async () => ({ id: 'user-1', email, passwordHash }),
+    first: async () => ({
+      id: 'user-1',
+      email,
+      passwordHash,
+      emailVerified: true,
+    }),
   };
   const prisma = {
     db: { orm: { public: { User: query } } },

@@ -25,10 +25,16 @@ it.each(['', 'hmac-sha256:'])(
         verificationCodeExpiresAt: new Date(Date.now() + 60000),
         verificationAttempts: 0,
       }),
+      where: vi.fn().mockReturnThis(),
+      updateAndCount: vi.fn().mockResolvedValue(1),
       update,
     };
     const prisma = {
-      db: { orm: { public: { User: { whereUnique: () => query } } } },
+      db: {
+        orm: {
+          public: { User: { whereUnique: () => query, where: () => query } },
+        },
+      },
     };
     const jwt = new JwtService({ secret: 'test' });
     const service = new VerifyEmailUseCase(

@@ -1,3 +1,7 @@
+import { MailPort } from './application/ports/mail.port.js';
+import { MailService } from '../../infrastructure/mail/mail.service.js';
+import { ResendVerificationUseCase } from './application/use-cases/resend-verification.use-case.js';
+import { MailModule } from '../../infrastructure/mail/mail.module.js';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -18,6 +22,7 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
 @Module({
   controllers: [AuthController],
   imports: [
+    MailModule.register(),
     PrismaModule,
     ConfigModule,
     JwtModule.registerAsync({
@@ -29,6 +34,16 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
     }),
   ],
   providers: [
+    {
+      provide: MailPort,
+      inject: [MailService],
+      useFactory: (service: MailService): MailPort => ({
+        async sendVerificationEmail(email, code) {
+          await service.sendVerificationEmail(email, code);
+        },
+      }),
+    },
+    ResendVerificationUseCase,
     SignupUseCase,
     LoginUseCase,
     VerifyEmailUseCase,
@@ -37,6 +52,6 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
     { provide: AuthCrypto, useClass: AuthCryptoService },
     { provide: TokenIssuer, useClass: JwtTokenService },
   ],
-  exports: [SignupUseCase, LoginUseCase, VerifyEmailUseCase],
+  exports: [UserRepository, SignupUseCase, LoginUseCase, VerifyEmailUseCase],
 })
 export class AuthModule {}

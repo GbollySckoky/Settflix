@@ -599,6 +599,13 @@
                   "kind": "scalar"
                 }
               },
+              "firstMerchantEligible": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "firstName": {
                 "nullable": false,
                 "type": {
@@ -719,6 +726,9 @@
                 },
                 "emailVerified": {
                   "column": "emailVerified"
+                },
+                "firstMerchantEligible": {
+                  "column": "firstMerchantEligible"
                 },
                 "firstName": {
                   "column": "firstName"
@@ -1228,6 +1238,15 @@
                   },
                   "nullable": false
                 },
+                "firstMerchantEligible": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "firstName": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1321,7 +1340,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3219dbef42d39c0ad31cb36606c744c2dbd33834072b252618fdea5a88e2b207"
+    "storageHash": "cbd1e6d7044e11d428a8ab28bde7b9e32efe7c85b0f5645704c0f36ed82b8018"
   },
   "execution": {
     "executionHash": "a482d76c95c660760ec2ff3d0df594da0fe26155608abb97ed65073af10cf43c",
