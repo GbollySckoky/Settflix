@@ -13,7 +13,10 @@ import { AuthCryptoService } from './infrastructure/services/auth-crypto.service
 import { JwtTokenService } from './infrastructure/services/jwt-token.service.js';
 import { JwtStrategy } from './infrastructure/strategies/jwt.strategy.js';
 
+import { AuthController } from './presentation/controllers/auth.controller.js';
+
 @Module({
+  controllers: [AuthController],
   imports: [
     PrismaModule,
     ConfigModule,
