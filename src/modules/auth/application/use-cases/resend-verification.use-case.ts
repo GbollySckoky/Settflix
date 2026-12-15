@@ -1,3 +1,4 @@
+import { MailPort } from '../ports/mail.port.js';
 import {
   Injectable,
   UnauthorizedException,
@@ -12,6 +13,7 @@ export class ResendVerificationUseCase {
   constructor(
     private readonly users: UserRepository,
     private readonly crypto: AuthCrypto,
+    private readonly mail: MailPort,
   ) {}
   async execute(input: { email: string; passwordHash: string }) {
     const email = input.email.toLowerCase();
@@ -34,6 +36,7 @@ export class ResendVerificationUseCase {
       throw new ConflictException(
         'Account already verified or code recently issued',
       );
-    return { email, code };
+    await this.mail.sendVerificationEmail(email, code);
+    return { message: 'Verification code sent' };
   }
 }

@@ -2,7 +2,10 @@
 
 ## Deployment
 
-- Configure DATABASE_URL, JWT_SECRET_KEY and a working local mail queue with /usr/sbin/sendmail accepting -i -t. The server submits plain-text messages. A successful handoff only confirms queue acceptance.
+- Configure DATABASE_URL and JWT_SECRET_KEY. Merchant invitations use the local /usr/sbin/sendmail queue with -i -t.
+- Verification emails use RESEND_MAILER_API_KEY and RESEND_FROM_EMAIL. RESEND_AUTH_FROM_EMAIL optionally overrides the sender.
+- Set REDIS_URL (for example redis://127.0.0.1:6379) and restart the app to run the BullMQ worker in the NestJS process. Leave it blank for direct Resend delivery. Protect Redis access because queued jobs contain verification codes. Completed and permanently failed jobs are removed.
+- With redis-server installed, run `TEST_LOCAL_REDIS=1 npx vitest run src/infrastructure/mail/mail.integration.spec.ts` for an isolated worker check with mocked delivery.
 - For an existing database matching the previous merchant schema, review scripts/merchant-eligibility.sql before rollout. It adds one column with a default of false, preserving existing ownership through MerchantMember. Review existing independent users before explicitly granting first-merchant eligibility. A createdById alone does not grant ownership.
 - The checked-in migration history still contains an older Post/User schema. The SQL patch alone cannot upgrade that schema. Reconcile the migration baseline and preserve old data before migrating. The generated contract is already updated.
 - Supply a Bearer token on all merchant routes. The JWT identifies the caller. Access is checked against database memberships.

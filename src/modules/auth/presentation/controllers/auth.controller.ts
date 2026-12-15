@@ -1,5 +1,4 @@
 import { ResendVerificationUseCase } from '../../application/use-cases/resend-verification.use-case.js';
-import { AccountMailer } from '../../../../infrastructure/mail/account-mailer.js';
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { LoginUseCase } from '../../application/use-cases/login.use-case.js';
@@ -14,7 +13,6 @@ import { VerifyEmailDto } from '../dto/verify-email.dto.js';
 export class AuthController {
   constructor(
     private readonly resend: ResendVerificationUseCase,
-    private readonly mail: AccountMailer,
     private readonly signupUseCase: SignupUseCase,
     private readonly loginUseCase: LoginUseCase,
     private readonly verifyEmailUseCase: VerifyEmailUseCase,
@@ -22,29 +20,14 @@ export class AuthController {
 
   @Post('signup')
   async signup(@Body() dto: AuthDto) {
-    const email = dto.email.toLowerCase();
-    const { message, verificationCode } = await this.signupUseCase.execute({
-      ...dto,
-      email,
-    });
-    await this.mail.send(
-      email,
-      'Settflix verification code',
-      'Your verification code is ' + verificationCode,
-    );
+    const { message } = await this.signupUseCase.execute(dto);
     return { message };
   }
 
   @Post('resend-verification')
   @HttpCode(HttpStatus.OK)
-  async resendVerification(@Body() dto: AuthUserLoginDto) {
-    const { email, code } = await this.resend.execute(dto);
-    await this.mail.send(
-      email,
-      'Settflix verification code',
-      'Your verification code is ' + code,
-    );
-    return { message: 'Verification code sent' };
+  resendVerification(@Body() dto: AuthUserLoginDto) {
+    return this.resend.execute(dto);
   }
 
   @Post('login')
