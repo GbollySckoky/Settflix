@@ -1,3 +1,4 @@
+import { MailPort } from '../ports/mail.port.js';
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { VERIFICATION_CODE_EXPIRATION_MINUTES } from '../../domain/auth.constant.js';
@@ -10,6 +11,7 @@ export class SignupUseCase {
   constructor(
     private readonly users: UserRepository,
     private readonly crypto: AuthCrypto,
+    private readonly mail: MailPort,
   ) {}
   async execute(
     input: Pick<
@@ -17,15 +19,16 @@ export class SignupUseCase {
       'firstName' | 'lastName' | 'email' | 'passwordHash'
     > & { invitationToken?: string },
   ) {
+    const email = input.email.toLowerCase();
     const verificationCode = this.crypto.generateVerificationCode();
     const user = await this.users.create(
       {
         firstName: input.firstName,
         lastName: input.lastName,
-        email: input.email,
+        email,
         passwordHash: await this.crypto.hashPassword(input.passwordHash),
         verificationCode: this.crypto.hashVerificationCode(
-          input.email,
+          email,
           verificationCode,
         ),
         verificationCodeExpiresAt: new Date(
@@ -37,9 +40,9 @@ export class SignupUseCase {
         ? createHash('sha256').update(input.invitationToken).digest('hex')
         : undefined,
     );
+    await this.mail.sendVerificationEmail(email, verificationCode);
     return {
       message: `${user.firstName} ${user.lastName} registered successfully. Please check your email for the verification code.`,
-      verificationCode: verificationCode, // In a real application, you would send this via email instead of returning it
     };
   }
 }

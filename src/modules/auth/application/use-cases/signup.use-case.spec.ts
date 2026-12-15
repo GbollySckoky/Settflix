@@ -17,6 +17,7 @@ it('stores a hashed password and a verifiable code', async () => {
   const crypto = new AuthCryptoService(
     new ConfigService({ JWT_SECRET_KEY: 'test' }),
   );
+  const sendVerificationEmail = vi.fn();
   const signup = new SignupUseCase(
     {
       create,
@@ -28,8 +29,15 @@ it('stores a hashed password and a verifiable code', async () => {
       setVerificationAttempts: vi.fn(),
     },
     crypto,
+    { sendVerificationEmail },
   );
   const result = await signup.execute(input);
+  expect(result).toEqual({ message: expect.any(String) });
+  expect(sendVerificationEmail).toHaveBeenCalledExactlyOnceWith(
+    input.email,
+    expect.any(String),
+  );
+  expect(create).toHaveBeenCalledBefore(sendVerificationEmail);
   const [saved] = create.mock.calls[0];
   expect(saved.passwordHash).not.toBe(input.passwordHash);
   expect(
@@ -38,7 +46,7 @@ it('stores a hashed password and a verifiable code', async () => {
   expect(
     await crypto.matchesVerificationCode(
       input.email,
-      result.verificationCode,
+      sendVerificationEmail.mock.calls[0][1],
       saved.verificationCode,
     ),
   ).toBe(true);

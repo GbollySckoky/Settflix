@@ -1,5 +1,4 @@
 import { ResendVerificationUseCase } from '../../application/use-cases/resend-verification.use-case.js';
-import { AccountMailer } from '../../../../infrastructure/mail/account-mailer.js';
 import { Test } from '@nestjs/testing';
 import { onTestFinished } from 'vitest';
 import { SignupUseCase } from '../../application/use-cases/signup.use-case.js';
@@ -14,13 +13,15 @@ it('delegates requests and keeps the signup code out of the response', async () 
   const signup = vi
     .fn()
     .mockResolvedValue({ message: 'Registered', verificationCode: '123456' });
+  const resend = vi
+    .fn()
+    .mockResolvedValue({ message: 'Verification code sent' });
   const login = vi.fn().mockResolvedValue({ access_token: 'login' });
   const verify = vi.fn().mockResolvedValue({ access_token: 'verified' });
   const module = await Test.createTestingModule({
     controllers: [AuthController],
     providers: [
-      { provide: ResendVerificationUseCase, useValue: {} },
-      { provide: AccountMailer, useValue: { send: vi.fn() } },
+      { provide: ResendVerificationUseCase, useValue: { execute: resend } },
       { provide: SignupUseCase, useValue: { execute: signup } },
       { provide: LoginUseCase, useValue: { execute: login } },
       { provide: VerifyEmailUseCase, useValue: { execute: verify } },
@@ -39,6 +40,10 @@ it('delegates requests and keeps the signup code out of the response', async () 
     access_token: 'login',
   });
   expect(login).toHaveBeenCalledWith(credentials);
+  expect(await controller.resendVerification(credentials)).toEqual({
+    message: 'Verification code sent',
+  });
+  expect(resend).toHaveBeenCalledWith(credentials);
   expect(
     await controller.verifyEmail({ email: credentials.email, code: '123456' }),
   ).toEqual({ access_token: 'verified' });

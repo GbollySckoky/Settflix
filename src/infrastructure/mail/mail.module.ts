@@ -1,0 +1,27 @@
+import { Module, type DynamicModule } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
+import { MAIL_QUEUE } from './mail.queue.js';
+import { MailProcessor } from './mail.processor.js';
+import { MailService } from './mail.service.js';
+
+@Module({
+  imports: [ConfigModule],
+  providers: [MailService],
+  exports: [MailService],
+})
+export class MailModule {
+  static register(redisUrl = process.env.REDIS_URL?.trim()): DynamicModule {
+    if (!redisUrl) return { module: MailModule };
+    return {
+      module: MailModule,
+      imports: [
+        BullModule.registerQueue({
+          name: MAIL_QUEUE,
+          connection: { url: redisUrl },
+        }),
+      ],
+      providers: [MailProcessor],
+    };
+  }
+}
