@@ -28,6 +28,7 @@ model User {
 
   memberships     MerchantMember[]
   sentInvitations MerchantInvitation[]
+  createdMerchants Merchant[] @relation("MerchantCreator")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
@@ -38,9 +39,11 @@ model Merchant {
   businessName String
   website      String
   country      String
+  createdById String
 
   members     MerchantMember[]
   invitations MerchantInvitation[]
+  createdBy User @relation("MerchantCreator", fields: [createdById], references: [id])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
