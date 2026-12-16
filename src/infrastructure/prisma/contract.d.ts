@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'cbd1e6d7044e11d428a8ab28bde7b9e32efe7c85b0f5645704c0f36ed82b8018'>;
+  StorageHashBase<'565f36988c4ef50f6f0ad15fef916db10fd32519d93e52f5847d3d8bb9ae7fd7'>;
 export type ExecutionHash =
-  ExecutionHashBase<'a482d76c95c660760ec2ff3d0df594da0fe26155608abb97ed65073af10cf43c'>;
+  ExecutionHashBase<'671b58625ad82bacada7731e086bc996de3a49595f12588ea6b15ba29fb31347'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -289,6 +289,76 @@ type FieldTypeOverrides = {
           readonly input: 'OWNER' | 'ADMIN' | 'DEVELOPER' | 'FINANCE' | 'VIEWER';
         };
       };
+      readonly Payment: {
+        readonly PaymentMethod: {
+          readonly output: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+          readonly input: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+        };
+        readonly currency: {
+          readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+          readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        };
+        readonly paymentGateway: {
+          readonly output: 'paystack' | 'flutterwave' | 'monnify';
+          readonly input: 'paystack' | 'flutterwave' | 'monnify';
+        };
+        readonly status: {
+          readonly output:
+            | 'created'
+            | 'pending'
+            | 'processing'
+            | 'success'
+            | 'failed'
+            | 'cancelled'
+            | 'expired'
+            | 'reversed';
+          readonly input:
+            | 'created'
+            | 'pending'
+            | 'processing'
+            | 'success'
+            | 'failed'
+            | 'cancelled'
+            | 'expired'
+            | 'reversed';
+        };
+      };
+      readonly PaymentAttempt: {
+        readonly paymentGateway: {
+          readonly output: 'paystack' | 'flutterwave' | 'monnify';
+          readonly input: 'paystack' | 'flutterwave' | 'monnify';
+        };
+        readonly paymentMethod: {
+          readonly output: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+          readonly input: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+        };
+        readonly status: {
+          readonly output:
+            | 'initiated'
+            | 'pending'
+            | 'ongoing'
+            | 'processing'
+            | 'queued'
+            | 'success'
+            | 'failed'
+            | 'declined'
+            | 'abandoned'
+            | 'reversed'
+            | 'unknown';
+          readonly input:
+            | 'initiated'
+            | 'pending'
+            | 'ongoing'
+            | 'processing'
+            | 'queued'
+            | 'success'
+            | 'failed'
+            | 'declined'
+            | 'abandoned'
+            | 'reversed'
+            | 'unknown';
+        };
+      };
     };
   };
 };
@@ -326,6 +396,76 @@ type ColumnTypeOverrides = {
         readonly input: 'OWNER' | 'ADMIN' | 'DEVELOPER' | 'FINANCE' | 'VIEWER';
       };
     };
+    readonly Payment: {
+      readonly PaymentMethod: {
+        readonly output: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+        readonly input: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+      };
+      readonly currency: {
+        readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+      };
+      readonly paymentGateway: {
+        readonly output: 'paystack' | 'flutterwave' | 'monnify';
+        readonly input: 'paystack' | 'flutterwave' | 'monnify';
+      };
+      readonly status: {
+        readonly output:
+          | 'created'
+          | 'pending'
+          | 'processing'
+          | 'success'
+          | 'failed'
+          | 'cancelled'
+          | 'expired'
+          | 'reversed';
+        readonly input:
+          | 'created'
+          | 'pending'
+          | 'processing'
+          | 'success'
+          | 'failed'
+          | 'cancelled'
+          | 'expired'
+          | 'reversed';
+      };
+    };
+    readonly PaymentAttempt: {
+      readonly paymentGateway: {
+        readonly output: 'paystack' | 'flutterwave' | 'monnify';
+        readonly input: 'paystack' | 'flutterwave' | 'monnify';
+      };
+      readonly paymentMethod: {
+        readonly output: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+        readonly input: 'card' | 'bank' | 'applePay' | 'ussd' | 'mobileMoney' | 'bankTransfer';
+      };
+      readonly status: {
+        readonly output:
+          | 'initiated'
+          | 'pending'
+          | 'ongoing'
+          | 'processing'
+          | 'queued'
+          | 'success'
+          | 'failed'
+          | 'declined'
+          | 'abandoned'
+          | 'reversed'
+          | 'unknown';
+        readonly input:
+          | 'initiated'
+          | 'pending'
+          | 'ongoing'
+          | 'processing'
+          | 'queued'
+          | 'success'
+          | 'failed'
+          | 'declined'
+          | 'abandoned'
+          | 'reversed'
+          | 'unknown';
+      };
+    };
   };
 };
 export type StorageColumnTypes = ColumnTypesFromStorage<
@@ -344,6 +484,19 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Customer = {
+    createdAt: FieldOutputTypes['public']['Customer']['createdAt'];
+    email: FieldOutputTypes['public']['Customer']['email'];
+    firstName: FieldOutputTypes['public']['Customer']['firstName'];
+    id: FieldOutputTypes['public']['Customer']['id'];
+    lastName: FieldOutputTypes['public']['Customer']['lastName'];
+    merchantId: FieldOutputTypes['public']['Customer']['merchantId'];
+    phone: FieldOutputTypes['public']['Customer']['phone'];
+    updatedAt: FieldOutputTypes['public']['Customer']['updatedAt'];
+    merchant: public_Merchant;
+    payments: public_Payment[];
+    readonly [RelationKeys]?: 'merchant' | 'payments';
+  };
   export type public_Merchant = {
     businessName: FieldOutputTypes['public']['Merchant']['businessName'];
     country: FieldOutputTypes['public']['Merchant']['country'];
@@ -353,9 +506,11 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Merchant']['updatedAt'];
     website: FieldOutputTypes['public']['Merchant']['website'];
     createdBy: public_User;
+    customers: public_Customer[];
     invitations: public_MerchantInvitation[];
     members: public_MerchantMember[];
-    readonly [RelationKeys]?: 'createdBy' | 'invitations' | 'members';
+    payments: public_Payment[];
+    readonly [RelationKeys]?: 'createdBy' | 'customers' | 'invitations' | 'members' | 'payments';
   };
   export type public_MerchantInvitation = {
     acceptedAt: FieldOutputTypes['public']['MerchantInvitation']['acceptedAt'];
@@ -390,6 +545,44 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'merchant' | 'merchantInvitation' | 'user';
   };
+  export type public_Payment = {
+    PaymentMethod: FieldOutputTypes['public']['Payment']['PaymentMethod'];
+    amount: FieldOutputTypes['public']['Payment']['amount'];
+    createdAt: FieldOutputTypes['public']['Payment']['createdAt'];
+    currency: FieldOutputTypes['public']['Payment']['currency'];
+    customerId: FieldOutputTypes['public']['Payment']['customerId'];
+    expiresAt: FieldOutputTypes['public']['Payment']['expiresAt'];
+    id: FieldOutputTypes['public']['Payment']['id'];
+    idempotencyKey: FieldOutputTypes['public']['Payment']['idempotencyKey'];
+    merchantId: FieldOutputTypes['public']['Payment']['merchantId'];
+    metadata: FieldOutputTypes['public']['Payment']['metadata'];
+    paidAt: FieldOutputTypes['public']['Payment']['paidAt'];
+    paymentGateway: FieldOutputTypes['public']['Payment']['paymentGateway'];
+    reference: FieldOutputTypes['public']['Payment']['reference'];
+    status: FieldOutputTypes['public']['Payment']['status'];
+    updatedAt: FieldOutputTypes['public']['Payment']['updatedAt'];
+    customer: public_Customer;
+    merchant: public_Merchant;
+    paymentAttempts: public_PaymentAttempt[];
+    readonly [RelationKeys]?: 'customer' | 'merchant' | 'paymentAttempts';
+  };
+  export type public_PaymentAttempt = {
+    attemptNumber: FieldOutputTypes['public']['PaymentAttempt']['attemptNumber'];
+    completedAt: FieldOutputTypes['public']['PaymentAttempt']['completedAt'];
+    createdAt: FieldOutputTypes['public']['PaymentAttempt']['createdAt'];
+    failureCode: FieldOutputTypes['public']['PaymentAttempt']['failureCode'];
+    failureReason: FieldOutputTypes['public']['PaymentAttempt']['failureReason'];
+    id: FieldOutputTypes['public']['PaymentAttempt']['id'];
+    paymentGateway: FieldOutputTypes['public']['PaymentAttempt']['paymentGateway'];
+    paymentId: FieldOutputTypes['public']['PaymentAttempt']['paymentId'];
+    paymentMethod: FieldOutputTypes['public']['PaymentAttempt']['paymentMethod'];
+    providerReference: FieldOutputTypes['public']['PaymentAttempt']['providerReference'];
+    reference: FieldOutputTypes['public']['PaymentAttempt']['reference'];
+    status: FieldOutputTypes['public']['PaymentAttempt']['status'];
+    updatedAt: FieldOutputTypes['public']['PaymentAttempt']['updatedAt'];
+    payment: public_Payment;
+    readonly [RelationKeys]?: 'payment';
+  };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
@@ -412,9 +605,12 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    Customer: Models.public_Customer;
     Merchant: Models.public_Merchant;
     MerchantInvitation: Models.public_MerchantInvitation;
     MerchantMember: Models.public_MerchantMember;
+    Payment: Models.public_Payment;
+    PaymentAttempt: Models.public_PaymentAttempt;
     User: Models.public_User;
   };
 };
@@ -437,6 +633,94 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly Customer: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly email: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly firstName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly lastName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly merchantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['merchantId', 'email'] },
+                { readonly columns: readonly ['merchantId', 'id'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'Customer_id_email_idx_ecc32872';
+                  readonly prefix: 'Customer_id_email_idx';
+                  readonly columns: readonly ['id', 'email'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Customer_merchantId_idx_ee13c67b';
+                  readonly prefix: 'Customer_merchantId_idx';
+                  readonly columns: readonly ['merchantId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Customer';
+                    readonly columns: readonly ['merchantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Merchant';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Merchant: {
               columns: {
                 readonly businessName: {
@@ -761,6 +1045,296 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Payment: {
+              columns: {
+                readonly PaymentMethod: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly amount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly currency: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly customerId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly idempotencyKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly merchantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly metadata: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paidAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly paymentGateway: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'created'>;
+                  };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['merchantId', 'idempotencyKey'] },
+                { readonly columns: readonly ['reference'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'Payment_customerId_idx_b2a8a46c';
+                  readonly prefix: 'Payment_customerId_idx';
+                  readonly columns: readonly ['customerId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_merchantId_createdAt_idx_f2cf7716';
+                  readonly prefix: 'Payment_merchantId_createdAt_idx';
+                  readonly columns: readonly ['merchantId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_merchantId_customerId_idx_ec2ff4eb';
+                  readonly prefix: 'Payment_merchantId_customerId_idx';
+                  readonly columns: readonly ['merchantId', 'customerId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_merchantId_idx_ee13c67b';
+                  readonly prefix: 'Payment_merchantId_idx';
+                  readonly columns: readonly ['merchantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_merchantId_status_idx_e68fb14e';
+                  readonly prefix: 'Payment_merchantId_status_idx';
+                  readonly columns: readonly ['merchantId', 'status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['customerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Customer';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['merchantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Merchant';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly PaymentAttempt: {
+              columns: {
+                readonly attemptNumber: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly completedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly failureCode: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly failureReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paymentGateway: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paymentId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paymentMethod: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly providerReference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'pending'>;
+                  };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['paymentId', 'attemptNumber'] },
+                { readonly columns: readonly ['reference'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'PaymentAttempt_paymentGateway_providerReference_idx_57a4f405';
+                  readonly prefix: 'PaymentAttempt_paymentGateway_providerReference_idx';
+                  readonly columns: readonly ['paymentGateway', 'providerReference'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PaymentAttempt_paymentId_idx_b2fe9a10';
+                  readonly prefix: 'PaymentAttempt_paymentId_idx';
+                  readonly columns: readonly ['paymentId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PaymentAttempt';
+                    readonly columns: readonly ['paymentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly User: {
               columns: {
                 readonly createdAt: {
@@ -867,6 +1441,54 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['OWNER', 'ADMIN', 'DEVELOPER', 'FINANCE', 'VIEWER'];
             };
+            readonly PaymentAttemptStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'initiated',
+                'pending',
+                'ongoing',
+                'processing',
+                'queued',
+                'success',
+                'failed',
+                'declined',
+                'abandoned',
+                'reversed',
+                'unknown',
+              ];
+            };
+            readonly PaymentCurrency: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF'];
+            };
+            readonly PaymentGateway: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['paystack', 'flutterwave', 'monnify'];
+            };
+            readonly PaymentMethod: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'card',
+                'bank',
+                'applePay',
+                'ussd',
+                'mobileMoney',
+                'bankTransfer',
+              ];
+            };
+            readonly PaymentStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'created',
+                'pending',
+                'processing',
+                'success',
+                'failed',
+                'cancelled',
+                'expired',
+                'reversed',
+              ];
+            };
           };
         };
       };
@@ -878,6 +1500,7 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly Customer: { readonly namespace: 'public' & NamespaceId; readonly model: 'Customer' };
     readonly Merchant: { readonly namespace: 'public' & NamespaceId; readonly model: 'Merchant' };
     readonly MerchantInvitation: {
       readonly namespace: 'public' & NamespaceId;
@@ -887,12 +1510,100 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MerchantMember';
     };
+    readonly Payment: { readonly namespace: 'public' & NamespaceId; readonly model: 'Payment' };
+    readonly PaymentAttempt: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PaymentAttempt';
+    };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Customer: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly email: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly firstName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly lastName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly merchantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly phone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly merchant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Merchant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['customerId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Customer';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly email: { readonly column: 'email' };
+                readonly firstName: { readonly column: 'firstName' };
+                readonly id: { readonly column: 'id' };
+                readonly lastName: { readonly column: 'lastName' };
+                readonly merchantId: { readonly column: 'merchantId' };
+                readonly phone: { readonly column: 'phone' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly Merchant: {
             readonly fields: {
               readonly businessName: {
@@ -942,6 +1653,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly customers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Customer';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['merchantId'];
+                };
+              };
               readonly invitations: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -957,6 +1679,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'MerchantMember';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['merchantId'];
+                };
+              };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -1198,6 +1931,249 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Payment: {
+            readonly fields: {
+              readonly PaymentMethod: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly amount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly currency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly customerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly expiresAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly idempotencyKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly merchantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly metadata: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly paidAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly paymentGateway: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reference: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly customer: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Customer';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['customerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly merchant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Merchant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly paymentAttempts: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PaymentAttempt';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['paymentId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Payment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly PaymentMethod: { readonly column: 'PaymentMethod' };
+                readonly amount: { readonly column: 'amount' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly currency: { readonly column: 'currency' };
+                readonly customerId: { readonly column: 'customerId' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly idempotencyKey: { readonly column: 'idempotencyKey' };
+                readonly merchantId: { readonly column: 'merchantId' };
+                readonly metadata: { readonly column: 'metadata' };
+                readonly paidAt: { readonly column: 'paidAt' };
+                readonly paymentGateway: { readonly column: 'paymentGateway' };
+                readonly reference: { readonly column: 'reference' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly PaymentAttempt: {
+            readonly fields: {
+              readonly attemptNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly completedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly failureCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly failureReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentGateway: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentMethod: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly providerReference: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reference: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly payment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['paymentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PaymentAttempt';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attemptNumber: { readonly column: 'attemptNumber' };
+                readonly completedAt: { readonly column: 'completedAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly failureCode: { readonly column: 'failureCode' };
+                readonly failureReason: { readonly column: 'failureReason' };
+                readonly id: { readonly column: 'id' };
+                readonly paymentGateway: { readonly column: 'paymentGateway' };
+                readonly paymentId: { readonly column: 'paymentId' };
+                readonly paymentMethod: { readonly column: 'paymentMethod' };
+                readonly providerReference: { readonly column: 'providerReference' };
+                readonly reference: { readonly column: 'reference' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly createdAt: {
@@ -1338,6 +2314,65 @@ type ContractBase = Omit<
               { readonly name: 'VIEWER'; readonly value: 'VIEWER' },
             ];
           };
+          readonly PaymentAttemptStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'initiated'; readonly value: 'initiated' },
+              { readonly name: 'pending'; readonly value: 'pending' },
+              { readonly name: 'ongoing'; readonly value: 'ongoing' },
+              { readonly name: 'processing'; readonly value: 'processing' },
+              { readonly name: 'queued'; readonly value: 'queued' },
+              { readonly name: 'success'; readonly value: 'success' },
+              { readonly name: 'failed'; readonly value: 'failed' },
+              { readonly name: 'declined'; readonly value: 'declined' },
+              { readonly name: 'abandoned'; readonly value: 'abandoned' },
+              { readonly name: 'reversed'; readonly value: 'reversed' },
+              { readonly name: 'unknown'; readonly value: 'unknown' },
+            ];
+          };
+          readonly PaymentCurrency: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'NGN'; readonly value: 'NGN' },
+              { readonly name: 'USD'; readonly value: 'USD' },
+              { readonly name: 'GHS'; readonly value: 'GHS' },
+              { readonly name: 'ZAR'; readonly value: 'ZAR' },
+              { readonly name: 'KES'; readonly value: 'KES' },
+              { readonly name: 'XOF'; readonly value: 'XOF' },
+            ];
+          };
+          readonly PaymentGateway: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'paystack'; readonly value: 'paystack' },
+              { readonly name: 'flutterwave'; readonly value: 'flutterwave' },
+              { readonly name: 'monnify'; readonly value: 'monnify' },
+            ];
+          };
+          readonly PaymentMethod: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'card'; readonly value: 'card' },
+              { readonly name: 'bank'; readonly value: 'bank' },
+              { readonly name: 'applePay'; readonly value: 'applePay' },
+              { readonly name: 'ussd'; readonly value: 'ussd' },
+              { readonly name: 'mobileMoney'; readonly value: 'mobileMoney' },
+              { readonly name: 'bankTransfer'; readonly value: 'bankTransfer' },
+            ];
+          };
+          readonly PaymentStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'created'; readonly value: 'created' },
+              { readonly name: 'pending'; readonly value: 'pending' },
+              { readonly name: 'processing'; readonly value: 'processing' },
+              { readonly name: 'success'; readonly value: 'success' },
+              { readonly name: 'failed'; readonly value: 'failed' },
+              { readonly name: 'cancelled'; readonly value: 'cancelled' },
+              { readonly name: 'expired'; readonly value: 'expired' },
+              { readonly name: 'reversed'; readonly value: 'reversed' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
           readonly InvitationStatus: readonly [
@@ -1352,6 +2387,50 @@ type ContractBase = Omit<
             { readonly name: 'DEVELOPER'; readonly value: 'DEVELOPER' },
             { readonly name: 'FINANCE'; readonly value: 'FINANCE' },
             { readonly name: 'VIEWER'; readonly value: 'VIEWER' },
+          ];
+          readonly PaymentAttemptStatus: readonly [
+            { readonly name: 'initiated'; readonly value: 'initiated' },
+            { readonly name: 'pending'; readonly value: 'pending' },
+            { readonly name: 'ongoing'; readonly value: 'ongoing' },
+            { readonly name: 'processing'; readonly value: 'processing' },
+            { readonly name: 'queued'; readonly value: 'queued' },
+            { readonly name: 'success'; readonly value: 'success' },
+            { readonly name: 'failed'; readonly value: 'failed' },
+            { readonly name: 'declined'; readonly value: 'declined' },
+            { readonly name: 'abandoned'; readonly value: 'abandoned' },
+            { readonly name: 'reversed'; readonly value: 'reversed' },
+            { readonly name: 'unknown'; readonly value: 'unknown' },
+          ];
+          readonly PaymentCurrency: readonly [
+            { readonly name: 'NGN'; readonly value: 'NGN' },
+            { readonly name: 'USD'; readonly value: 'USD' },
+            { readonly name: 'GHS'; readonly value: 'GHS' },
+            { readonly name: 'ZAR'; readonly value: 'ZAR' },
+            { readonly name: 'KES'; readonly value: 'KES' },
+            { readonly name: 'XOF'; readonly value: 'XOF' },
+          ];
+          readonly PaymentGateway: readonly [
+            { readonly name: 'paystack'; readonly value: 'paystack' },
+            { readonly name: 'flutterwave'; readonly value: 'flutterwave' },
+            { readonly name: 'monnify'; readonly value: 'monnify' },
+          ];
+          readonly PaymentMethod: readonly [
+            { readonly name: 'card'; readonly value: 'card' },
+            { readonly name: 'bank'; readonly value: 'bank' },
+            { readonly name: 'applePay'; readonly value: 'applePay' },
+            { readonly name: 'ussd'; readonly value: 'ussd' },
+            { readonly name: 'mobileMoney'; readonly value: 'mobileMoney' },
+            { readonly name: 'bankTransfer'; readonly value: 'bankTransfer' },
+          ];
+          readonly PaymentStatus: readonly [
+            { readonly name: 'created'; readonly value: 'created' },
+            { readonly name: 'pending'; readonly value: 'pending' },
+            { readonly name: 'processing'; readonly value: 'processing' },
+            { readonly name: 'success'; readonly value: 'success' },
+            { readonly name: 'failed'; readonly value: 'failed' },
+            { readonly name: 'cancelled'; readonly value: 'cancelled' },
+            { readonly name: 'expired'; readonly value: 'expired' },
+            { readonly name: 'reversed'; readonly value: 'reversed' },
           ];
         };
       };
@@ -1387,6 +2466,31 @@ type ContractBase = Omit<
         {
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
+            readonly entry: 'Customer';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Customer';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
             readonly entry: 'Merchant';
             readonly field: 'id';
             readonly namespace: 'public';
@@ -1455,6 +2559,56 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'MerchantMember';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Payment';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Payment';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PaymentAttempt';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PaymentAttempt';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

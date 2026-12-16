@@ -15,6 +15,55 @@ enum InvitationStatus {
   REVOKED
 }
 
+enum PaymentGateway {
+  paystack
+  flutterwave
+  monnify
+}
+
+enum PaymentStatus {
+  created
+  pending
+  processing
+  success
+  failed
+  cancelled
+  expired
+  reversed
+}
+
+enum PaymentAttemptStatus {
+  initiated
+  pending
+  ongoing
+  processing
+  queued
+  success
+  failed
+  declined
+  abandoned
+  reversed
+  unknown
+}
+
+enum PaymentMethod {
+  card
+  bank
+  applePay
+  ussd
+  mobileMoney
+  bankTransfer
+}
+
+enum PaymentCurrency {
+  NGN
+  USD
+  GHS
+  ZAR
+  KES
+  XOF
+}
+
 model User {
   id                 String  @id @onCreate(uuid())
   firstName          String
@@ -44,6 +93,8 @@ model Merchant {
 
   members     MerchantMember[]
   invitations MerchantInvitation[]
+  customers   Customer[]
+  payments    Payment[]
   createdBy User @relation("MerchantCreator", fields: [createdById], references: [id])
 
   createdAt DateTime @default(now())
@@ -95,4 +146,79 @@ model MerchantInvitation {
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
 
   @@index([merchantId, email])
+}
+
+model Customer {
+  id          String  @id @onCreate(uuid())
+  email       String
+  firstName   String
+  lastName    String
+  phone       String
+  merchantId  String
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+  payments  Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
+  @@unique([merchantId, email])
+  @@unique([merchantId, id])
+
+  @@index([id, email])
+}
+
+model Payment {
+  id              String @id @onCreate(uuid())
+  merchantId      String
+  customerId      String
+  reference       String  @unique
+  idempotencyKey  String
+  amount          NumericString(10, 2)
+  currency        PaymentCurrency
+  metadata        Json
+  status          PaymentStatus  @default(created)
+
+  paymentGateway  PaymentGateway
+
+  PaymentMethod   PaymentMethod
+  customer        Customer @relation(fields: [customerId], references: [id])
+  merchant        Merchant @relation(fields: [merchantId], references: [id])
+
+  paymentAttempts PaymentAttempt[]
+
+  paidAt          DateTime?
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @onCreate(now()) @onUpdate(now())
+
+  @@unique([merchantId, idempotencyKey])
+  @@index([merchantId, status])
+  @@index([merchantId, createdAt])
+  @@index([merchantId, customerId])
+}
+
+model PaymentAttempt {
+  id            String    @id @onCreate(uuid())
+  paymentId     String
+  attemptNumber Int
+
+  paymentGateway    PaymentGateway
+  paymentMethod     PaymentMethod?
+  providerReference String?
+  reference         String        @unique
+
+  status            PaymentAttemptStatus @default(pending)
+
+  failureReason     String?
+  failureCode       String?
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @onCreate(now()) @onUpdate(now())
+
+  @@unique([paymentId, attemptNumber])
+  @@index([paymentGateway, providerReference])
 }
