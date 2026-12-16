@@ -1,3 +1,4 @@
+import type { Page, Pagination } from '../../../../common/pagination.js';
 import type {
   CreateMerchant,
   NewInvitation,
@@ -14,12 +15,17 @@ export abstract class MerchantRepository {
     userId: string,
     tokenHash: string,
   ): Promise<{ merchantId: string; role: string }>;
-  abstract findForUser(userId: string): Promise<MerchantInterface[]>;
+  abstract findForUser(
+    userId: string,
+    pagination?: Pagination,
+  ): Promise<Page<MerchantInterface>>;
   abstract isMember(userId: string, merchantId: string): Promise<boolean>;
   abstract createMerchant(
     data: CreateMerchant,
   ): Promise<Pick<MerchantInterface, 'id' | 'businessName'>>;
-  abstract findMerchant(): Promise<MerchantInterface[]>;
+  abstract findMerchant(
+    pagination?: Pagination,
+  ): Promise<Page<MerchantInterface>>;
   abstract findMerchantById(id: string): Promise<MerchantInterface | null>;
   abstract findMerchantByBusinessName(
     businessName: string,
@@ -29,7 +35,8 @@ export abstract class MerchantRepository {
   ): Promise<Pick<MerchantMemberInterface, 'id' | 'userId'>>;
   abstract GetMerchantMembers(
     merchantId: string,
-  ): Promise<MerchantMemberInterface[]>;
+    pagination?: Pagination,
+  ): Promise<Page<MerchantMemberInterface>>;
   abstract findMerchantMemberById(
     id: string,
   ): Promise<MerchantMemberInterface | null>;

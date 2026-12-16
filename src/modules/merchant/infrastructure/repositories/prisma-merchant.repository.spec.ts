@@ -5,6 +5,10 @@ import { PrismaMerchantRepository } from './prisma-merchant.repository.js';
 
 function setup() {
   const query = () => ({
+    aggregate: vi.fn().mockResolvedValue({ total: 1 }),
+    orderBy: vi.fn().mockReturnThis(),
+    offset: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
     forUpdate: vi.fn().mockReturnThis(),
     update: vi.fn(),
     updateAll: vi.fn(),
@@ -81,7 +85,7 @@ it.each(['OWNER', 'ADMIN', 'DEVELOPER', 'FINANCE', 'VIEWER'] as const)(
     expect(MerchantMember.create).toHaveBeenCalledWith({ ...data, role });
     const expected = { ...data, id: 'member' };
     expect(await repo.findMerchantMemberById('member')).toEqual(expected);
-    expect(await repo.GetMerchantMembers('m1')).toEqual([expected]);
+    expect((await repo.GetMerchantMembers('m1')).data).toEqual([expected]);
     expect(MerchantMember.where).toHaveBeenCalledWith({ merchantId: 'm1' });
   },
 );
@@ -196,4 +200,39 @@ it('accepts the stored role and marks the invitation used', async () => {
     status: 'ACCEPTED',
     acceptedAt: expect.any(Date),
   });
+});
+
+it('paginates memberships before looking up merchants and keeps the total on empty pages', async () => {
+  const { repo, Merchant, MerchantMember } = setup();
+  MerchantMember.aggregate.mockResolvedValue({ total: 3 });
+  MerchantMember.all
+    .mockResolvedValueOnce([{ merchantId: 'm3' }])
+    .mockResolvedValueOnce([]);
+  Merchant.all.mockResolvedValue([{ id: 'm3' }]);
+  const result = await repo.findForUser('u1', { page: 2, limit: 2 });
+  expect(MerchantMember.where).toHaveBeenCalledWith({ userId: 'u1' });
+  expect(MerchantMember.offset).toHaveBeenCalledWith(2);
+  expect(MerchantMember.limit).toHaveBeenCalledWith(2);
+  expect(result.pagination).toEqual({
+    page: 2,
+    limit: 2,
+    total: 3,
+    totalPages: 2,
+  });
+  expect(result.data).toEqual([{ id: 'm3' }]);
+  const empty = await repo.findForUser('u1', { page: 3, limit: 2 });
+  expect(empty.data).toEqual([]);
+  expect(empty.pagination.total).toBe(3);
+  expect(Merchant.all).toHaveBeenCalledOnce();
+});
+
+it('pages members inside a single merchant', async () => {
+  const { repo, MerchantMember } = setup();
+  MerchantMember.all.mockResolvedValue([]);
+  MerchantMember.aggregate.mockResolvedValue({ total: 0 });
+  const result = await repo.GetMerchantMembers('m1', { page: 3, limit: 5 });
+  expect(MerchantMember.where).toHaveBeenCalledWith({ merchantId: 'm1' });
+  expect(MerchantMember.offset).toHaveBeenCalledWith(10);
+  expect(MerchantMember.limit).toHaveBeenCalledWith(5);
+  expect(result.pagination.totalPages).toBe(0);
 });
