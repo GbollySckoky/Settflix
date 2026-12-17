@@ -19,6 +19,10 @@ export abstract class MerchantRepository {
     userId: string,
     pagination?: Pagination,
   ): Promise<Page<MerchantInterface>>;
+  abstract getMemberRole(
+    userId: string,
+    merchantId: string,
+  ): Promise<MerchantMemberInterface['role'] | null>;
   abstract isMember(userId: string, merchantId: string): Promise<boolean>;
   abstract createMerchant(
     data: CreateMerchant,

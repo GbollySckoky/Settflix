@@ -11,6 +11,7 @@ import { MerchantController } from './presentation/controller/merchant.controlle
 
 @Module({
   imports: [AuthModule, PrismaModule],
+  exports: [MerchantRepository],
   controllers: [MerchantController],
   providers: [
     CreateMerchantUseCase,

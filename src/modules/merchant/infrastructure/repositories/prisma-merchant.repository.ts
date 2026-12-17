@@ -155,6 +155,16 @@ export class PrismaMerchantRepository extends MerchantRepository {
     });
   }
 
+  async getMemberRole(userId: string, merchantId: string) {
+    const member = await this.prisma.db.orm.public.MerchantMember.where({
+      userId,
+      merchantId,
+    })
+      .select('role')
+      .first();
+    return member ? MerchantRole[member.role] : null;
+  }
+
   async isMember(userId: string, merchantId: string) {
     return !!(await this.prisma.db.orm.public.MerchantMember.where({
       userId,

@@ -1,12 +1,13 @@
 import { Test } from '@nestjs/testing';
 import { expect, it } from 'vitest';
 import { AuthController } from './modules/auth/presentation/controllers/auth.controller.js';
+import { CustomerController } from './modules/customer/presentation/controllers/customer.controller.js';
 import { MerchantController } from './modules/merchant/presentation/controller/merchant.controller.js';
 import { createApiDocument } from './swagger.js';
 
 it('publishes DTO schemas and merchant pagination in Swagger', async () => {
   const module = await Test.createTestingModule({
-    controllers: [AuthController, MerchantController],
+    controllers: [AuthController, MerchantController, CustomerController],
   })
     .useMocker(() => ({}))
     .compile();
@@ -22,6 +23,10 @@ it('publishes DTO schemas and merchant pagination in Swagger', async () => {
       'InviteMemberDto',
       'AcceptInvitationDto',
       'PaymentDto',
+      'CustomerDto',
+      'UpdateCustomerDto',
+      'CustomerEmailDto',
+      'CustomerFiltersDto',
     ]) {
       expect(schemas?.[name], name).toMatchObject({
         type: 'object',
@@ -34,7 +39,19 @@ it('publishes DTO schemas and merchant pagination in Swagger', async () => {
         paymentGateway: { enum: expect.arrayContaining(['paystack']) },
       },
     });
-    for (const route of ['/merchants', '/merchants/{merchantId}/members']) {
+    const customers = '/merchants/{merchantId}/customers';
+    expect(doc.paths[customers]?.post?.tags).toContain('Customers');
+    expect(doc.paths[customers + '/by-email']?.get).toBeDefined();
+    expect(doc.paths[customers + '/{customerId}']).toMatchObject({
+      get: expect.any(Object),
+      patch: expect.any(Object),
+      delete: expect.any(Object),
+    });
+    for (const route of [
+      '/merchants',
+      '/merchants/{merchantId}/members',
+      customers,
+    ]) {
       const operation = doc.paths[route]?.get;
       expect(operation?.security).toEqual([{ bearer: [] }]);
       expect(operation?.parameters).toEqual(
