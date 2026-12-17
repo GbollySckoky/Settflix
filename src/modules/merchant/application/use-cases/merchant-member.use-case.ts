@@ -1,3 +1,4 @@
+import type { Pagination } from '../../../../common/pagination.js';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { AccountMailer } from '../../../../infrastructure/mail/account-mailer.js';
@@ -55,9 +56,13 @@ export class MerchantMemberUseCase {
       createHash('sha256').update(token).digest('hex'),
     );
   }
-  async getMerchantMembers(userId: string, merchantId: string) {
+  async getMerchantMembers(
+    userId: string,
+    merchantId: string,
+    pagination: Pagination,
+  ) {
     if (!(await this.merchants.isMember(userId, merchantId)))
       throw new ForbiddenException();
-    return this.merchants.GetMerchantMembers(merchantId);
+    return this.merchants.GetMerchantMembers(merchantId, pagination);
   }
 }

@@ -156,11 +156,11 @@ model Customer {
   phone       String
   merchantId  String
 
-  merchant Merchant @relation(fields: [merchantId], references: [id])
-  payments  Payment[]
+  merchant    Merchant @relation(fields: [merchantId], references: [id])
+  payments    Payment[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @onCreate(now()) @onUpdate(now())
 
   @@unique([merchantId, email])
   @@unique([merchantId, id])

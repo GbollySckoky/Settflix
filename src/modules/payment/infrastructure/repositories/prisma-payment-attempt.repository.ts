@@ -1,0 +1,228 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  Page,
+  pageBounds,
+  type Pagination,
+} from '../../../../common/pagination.js';
+import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
+import type { Models } from '../../../../infrastructure/prisma/contract.js';
+import type {
+  CreatePaymentAttempt,
+  GetPaymentAttempt,
+  UpdatePaymentAttempt,
+} from '../../domain/entities/payment-attempt.entity.js';
+import { PaymentAttemptStatus as Status } from '../../domain/enum/payment-attempt.status.js';
+import type { PaymentGateway } from '../../domain/enum/payment-gateway.js';
+import type { PaymentMethod } from '../../domain/enum/payment-method.js';
+import { PaymentAttemptRepository } from '../../domain/repository/payment-attempt.repository.js';
+
+type Row = Omit<Models.public_PaymentAttempt, 'payment'>;
+
+// An unknown gateway outcome must be resolved before another charge.
+const unresolved = [
+  Status.INITIATED,
+  Status.PENDING,
+  Status.ONGOING,
+  Status.PROCESSING,
+  Status.QUEUED,
+  Status.UNKNOWN,
+];
+
+function details(row: Row): GetPaymentAttempt {
+  const { updatedAt: _, ...data } = row;
+  return {
+    ...data,
+    status: row.status as Status,
+    paymentGateway: row.paymentGateway as PaymentGateway,
+    paymentMethod: row.paymentMethod as PaymentMethod | null,
+  };
+}
+
+@Injectable()
+export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
+  constructor(private readonly prisma: PrismaService) {
+    super();
+  }
+
+  private forMerchant(merchantId: string) {
+    return this.prisma.db.orm.public.PaymentAttempt.where((a) =>
+      a.payment.some((p) => p.merchantId.eq(merchantId)),
+    );
+  }
+
+  async createPaymentAttempt(merchantId: string, data: CreatePaymentAttempt) {
+    const {
+      paymentId,
+      attemptNumber,
+      paymentGateway,
+      reference,
+      paymentMethod,
+    } = data;
+    if (!Number.isSafeInteger(attemptNumber) || attemptNumber < 1)
+      throw new BadRequestException('Invalid attempt number');
+    return this.prisma.db.transaction(async (tx) => {
+      const { Payment, PaymentAttempt } = tx.orm.public;
+      const payment = await Payment.where({ id: paymentId, merchantId })
+        .forUpdate()
+        .first();
+      if (!payment) throw new NotFoundException('Payment not found');
+      if (
+        ['success', 'cancelled', 'expired', 'reversed'].includes(
+          payment.status,
+        ) ||
+        (payment.expiresAt && payment.expiresAt.getTime() <= Date.now())
+      )
+        throw new ConflictException('Payment is closed');
+      const attempts = PaymentAttempt.where({ paymentId });
+      const blocking = await attempts
+        .where((a) =>
+          a.status.in([...unresolved, Status.SUCCESS, Status.REVERSED]),
+        )
+        .select('id')
+        .first();
+      if (blocking)
+        throw new ConflictException(
+          'Payment already has an unresolved or settled attempt',
+        );
+      const latest = await attempts
+        .orderBy((a) => a.attemptNumber.desc())
+        .select('attemptNumber')
+        .first();
+      if (attemptNumber !== (latest?.attemptNumber ?? 0) + 1)
+        throw new ConflictException('Expected the next payment attempt number');
+      return details(
+        await PaymentAttempt.create({
+          paymentId,
+          attemptNumber,
+          paymentGateway,
+          reference,
+          paymentMethod: paymentMethod ?? null,
+        }),
+      );
+    });
+  }
+
+  async findAttemptByReference(merchantId: string, reference: string) {
+    const row = await this.forMerchant(merchantId).where({ reference }).first();
+    return row ? details(row) : null;
+  }
+
+  async findAttemptByProviderReference(
+    merchantId: string,
+    gateway: PaymentGateway,
+    providerReference: string,
+  ) {
+    const rows = await this.forMerchant(merchantId)
+      .where({ paymentGateway: gateway, providerReference })
+      .limit(2)
+      .all();
+    if (rows.length > 1)
+      throw new ConflictException('Ambiguous provider reference');
+    return rows.length ? details(rows[0]) : null;
+  }
+
+  async getPaymentAttempts(
+    merchantId: string,
+    paymentId: string,
+    pagination?: Pagination,
+  ) {
+    const bounds = pageBounds(pagination);
+    const query = this.forMerchant(merchantId).where({ paymentId });
+    const [{ total }, rows] = await Promise.all([
+      query.aggregate((a) => ({ total: a.count() })),
+      query
+        .orderBy((a) => a.attemptNumber.desc())
+        .offset(bounds.offset)
+        .limit(bounds.limit)
+        .all(),
+    ]);
+    return new Page(rows.map(details), total, bounds);
+  }
+
+  async getLatestPaymentAttempt(merchantId: string, paymentId: string) {
+    const row = await this.forMerchant(merchantId)
+      .where({ paymentId })
+      .orderBy((a) => a.attemptNumber.desc())
+      .first();
+    return row ? details(row) : null;
+  }
+
+  async hasSuccessfulAttempt(merchantId: string, paymentId: string) {
+    return !!(await this.forMerchant(merchantId)
+      .where({ paymentId, status: Status.SUCCESS })
+      .select('id')
+      .first());
+  }
+
+  async hasPendingAttempt(merchantId: string, paymentId: string) {
+    return !!(await this.forMerchant(merchantId)
+      .where({ paymentId })
+      .where((a) => a.status.in(unresolved))
+      .select('id')
+      .first());
+  }
+
+  async updateAttemptStatus(merchantId: string, data: UpdatePaymentAttempt) {
+    const {
+      id,
+      status,
+      providerReference,
+      paymentMethod,
+      failureReason,
+      failureCode,
+      completedAt,
+    } = data;
+    await this.prisma.db.transaction(async (tx) => {
+      const { Payment, PaymentAttempt } = tx.orm.public;
+      const target = await PaymentAttempt.whereUnique({ id })
+        .select('paymentId')
+        .first();
+      if (!target) throw new NotFoundException('Payment attempt not found');
+      const paymentId = target.paymentId;
+      const payment = await Payment.where({ id: paymentId, merchantId })
+        .forUpdate()
+        .first();
+      if (!payment) throw new NotFoundException('Payment attempt not found');
+      const query = PaymentAttempt.where({ paymentId, id });
+      const current = await query.forUpdate().first();
+      if (!current) throw new NotFoundException('Payment attempt not found');
+      if (current.status === status && !unresolved.includes(status)) return;
+      if (
+        current.status === Status.REVERSED ||
+        (current.status === Status.SUCCESS && status !== Status.REVERSED) ||
+        (status === Status.REVERSED && current.status !== Status.SUCCESS)
+      )
+        throw new ConflictException('Invalid attempt status transition');
+      if (
+        !unresolved.includes(current.status as Status) &&
+        unresolved.includes(status)
+      )
+        throw new ConflictException(
+          'Create a new attempt to retry a completed attempt',
+        );
+      if (
+        status === Status.SUCCESS &&
+        (await PaymentAttempt.where({ paymentId })
+          .where((a) => a.status.in([Status.SUCCESS, Status.REVERSED]))
+          .select('id')
+          .first())
+      )
+        throw new ConflictException('Payment already has a successful attempt');
+      await query.update({
+        status,
+        ...(providerReference !== undefined && { providerReference }),
+        ...(paymentMethod !== undefined && { paymentMethod }),
+        ...(failureReason !== undefined && { failureReason }),
+        ...(failureCode !== undefined && { failureCode }),
+        completedAt: unresolved.includes(status)
+          ? null
+          : (completedAt ?? new Date()),
+      });
+    });
+  }
+}
