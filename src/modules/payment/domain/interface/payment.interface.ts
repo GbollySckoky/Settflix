@@ -3,6 +3,12 @@ import type { PaymentGateway } from '../enum/payment-gateway.js';
 import type { PaymentMethod } from '../enum/payment-method.js';
 import type { PaymentStatus } from '../enum/payment-status.js';
 
+type JsonValue =
+  string | number | boolean | null | readonly JsonValue[] | PaymentMetadata;
+export interface PaymentMetadata {
+  [key: string]: JsonValue;
+}
+
 export interface PaymentInterface {
   id: string;
   merchantId: string;
@@ -11,7 +17,7 @@ export interface PaymentInterface {
   idempotencyKey: string;
   amount: string;
   currency: PaymentCurrency;
-  metadata: Record<string, unknown>;
+  metadata: PaymentMetadata;
   status: PaymentStatus;
   paymentGateway: PaymentGateway;
   paymentMethod: PaymentMethod;

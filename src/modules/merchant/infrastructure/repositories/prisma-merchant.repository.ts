@@ -1,4 +1,9 @@
 import {
+  Page,
+  pageBounds,
+  type Pagination,
+} from '../../../../common/pagination.js';
+import {
   Injectable,
   ForbiddenException,
   ConflictException,
@@ -150,6 +155,16 @@ export class PrismaMerchantRepository extends MerchantRepository {
     });
   }
 
+  async getMemberRole(userId: string, merchantId: string) {
+    const member = await this.prisma.db.orm.public.MerchantMember.where({
+      userId,
+      merchantId,
+    })
+      .select('role')
+      .first();
+    return member ? MerchantRole[member.role] : null;
+  }
+
   async isMember(userId: string, merchantId: string) {
     return !!(await this.prisma.db.orm.public.MerchantMember.where({
       userId,
@@ -157,16 +172,25 @@ export class PrismaMerchantRepository extends MerchantRepository {
     }).first());
   }
 
-  async findForUser(userId: string) {
-    const links = await this.prisma.db.orm.public.MerchantMember.where({
-      userId,
-    })
-      .select('merchantId')
-      .all();
-    if (!links.length) return [];
-    return this.prisma.db.orm.public.Merchant.where((m) =>
-      m.id.in(links.map((l) => l.merchantId)),
-    ).all();
+  async findForUser(userId: string, pagination?: Pagination) {
+    const bounds = pageBounds(pagination);
+    const { MerchantMember, Merchant } = this.prisma.db.orm.public;
+    const memberships = MerchantMember.where({ userId });
+    const [{ total }, links] = await Promise.all([
+      memberships.aggregate((a) => ({ total: a.count() })),
+      memberships
+        .orderBy((m) => m.merchantId.asc())
+        .offset(bounds.offset)
+        .limit(bounds.limit)
+        .select('merchantId')
+        .all(),
+    ]);
+    const merchants = links.length
+      ? await Merchant.where((m) => m.id.in(links.map((l) => l.merchantId)))
+          .orderBy((m) => m.id.asc())
+          .all()
+      : [];
+    return new Page(merchants, total, bounds);
   }
 
   async findMerchantById(id: string): Promise<MerchantInterface | null> {
@@ -196,18 +220,25 @@ export class PrismaMerchantRepository extends MerchantRepository {
     return { id: member.id, userId: member.userId };
   }
 
-  async GetMerchantMembers(
-    merchantId: string,
-  ): Promise<MerchantMemberInterface[]> {
-    const members = await this.prisma.db.orm.public.MerchantMember.where({
+  async GetMerchantMembers(merchantId: string, pagination?: Pagination) {
+    const bounds = pageBounds(pagination);
+    const query = this.prisma.db.orm.public.MerchantMember.where({
       merchantId,
-    })
-      .select('id', 'merchantId', 'userId', 'role')
-      .all();
-    return members.map((member) => ({
-      ...member,
-      role: MerchantRole[member.role],
-    }));
+    });
+    const [{ total }, members] = await Promise.all([
+      query.aggregate((a) => ({ total: a.count() })),
+      query
+        .orderBy((m) => m.id.asc())
+        .offset(bounds.offset)
+        .limit(bounds.limit)
+        .select('id', 'merchantId', 'userId', 'role')
+        .all(),
+    ]);
+    return new Page(
+      members.map((member) => ({ ...member, role: MerchantRole[member.role] })),
+      total,
+      bounds,
+    );
   }
 
   async findMerchantMemberById(
@@ -221,8 +252,17 @@ export class PrismaMerchantRepository extends MerchantRepository {
     return member ? { ...member, role: MerchantRole[member.role] } : null;
   }
 
-  async findMerchant(): Promise<MerchantInterface[]> {
-    const merchants = await this.prisma.db.orm.public.Merchant.all();
-    return merchants;
+  async findMerchant(pagination?: Pagination) {
+    const bounds = pageBounds(pagination);
+    const query = this.prisma.db.orm.public.Merchant;
+    const [{ total }, merchants] = await Promise.all([
+      query.aggregate((a) => ({ total: a.count() })),
+      query
+        .orderBy((m) => m.id.asc())
+        .offset(bounds.offset)
+        .limit(bounds.limit)
+        .all(),
+    ]);
+    return new Page(merchants, total, bounds);
   }
 }

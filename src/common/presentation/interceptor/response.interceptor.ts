@@ -1,3 +1,4 @@
+import { Page } from '../../pagination.js';
 import { Injectable } from '@nestjs/common';
 import type {
   CallHandler,
@@ -11,24 +12,35 @@ import { map, type Observable } from 'rxjs';
  * They are particularly useful for response formatting, performance monitoring, caching and execution logging.
  */
 
-interface SuccessResponse<T> {
-  success: true;
-  data: T | null;
-}
+type SuccessResponse<T> = { success: true } & (
+  | Page<unknown>
+  | {
+      data: T | null;
+    }
+);
 
 @Injectable()
-export class ResponseInterceptor<T>
-  implements NestInterceptor<T, SuccessResponse<T>>
-{
+export class ResponseInterceptor<T> implements NestInterceptor<
+  T,
+  SuccessResponse<T>
+> {
   intercept(
     _context: ExecutionContext,
     next: CallHandler<T>,
   ): Observable<SuccessResponse<T>> {
     return next.handle().pipe(
-      map((data) => ({
-        success: true,
-        data: data ?? null,
-      })),
+      map((data) =>
+        data instanceof Page
+          ? {
+              success: true as const,
+              data: data.data,
+              pagination: data.pagination,
+            }
+          : {
+              success: true,
+              data: data ?? null,
+            },
+      ),
     );
   }
 }
