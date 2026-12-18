@@ -64,6 +64,29 @@ enum PaymentCurrency {
   XOF
 }
 
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+}
+
+enum JournalEntryType {
+  PAYMENT
+  REFUND
+  CHARGEBACK
+  SETTLEMENT
+  FEE
+  REVERSAL
+  ADJUSTMENT
+}
+
 model User {
   id                 String  @id @onCreate(uuid())
   firstName          String
@@ -95,6 +118,8 @@ model Merchant {
   invitations MerchantInvitation[]
   customers   Customer[]
   payments    Payment[]
+  providers      MerchantProvider[]
+  ledgerAccounts LedgerAccount[]
   createdBy User @relation("MerchantCreator", fields: [createdById], references: [id])
 
   createdAt DateTime @default(now())
@@ -201,11 +226,13 @@ model Payment {
 model PaymentAttempt {
   id            String    @id @onCreate(uuid())
   paymentId     String
+  merchantProviderId String?
   attemptNumber Int
 
   paymentGateway    PaymentGateway
   paymentMethod     PaymentMethod?
   providerReference String?
+  checkoutUrl       String?
   reference         String        @unique
 
   status            PaymentAttemptStatus @default(pending)
@@ -214,11 +241,111 @@ model PaymentAttempt {
   failureCode       String?
 
   payment Payment @relation(fields: [paymentId], references: [id])
+  merchantProvider MerchantProvider? @relation(fields: [merchantProviderId], references: [id], onDelete: Restrict)
 
   completedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @onCreate(now()) @onUpdate(now())
 
   @@unique([paymentId, attemptNumber])
+  @@index([merchantProviderId])
   @@index([paymentGateway, providerReference])
+}
+
+model MerchantProvider {
+  id          String         @id @onCreate(uuid())
+  merchantId  String
+  provider    PaymentGateway
+  isActive    Boolean        @default(false)
+  isVerified  Boolean        @default(false)
+
+  merchant       Merchant        @relation(fields: [merchantId], references: [id])
+  ledgerAccounts LedgerAccount[]
+  paymentAttempts PaymentAttempt[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
+  @@unique([merchantId, provider])
+  @@unique([merchantId, id])
+  @@index([merchantId, isActive])
+}
+
+model LedgerEntry {
+  id              String          @id @onCreate(uuid())
+  merchantId      String
+  journalEntryId  String
+  ledgerAccountId String
+  amount          NumericString(10, 2)
+  direction       LedgerDirection
+  description     String?
+
+  journalEntry JournalEntry @relation(
+    fields: [merchantId, journalEntryId],
+    references: [merchantId, id],
+    onDelete: Restrict
+  )
+
+  ledgerAccount LedgerAccount @relation(
+    fields: [merchantId, ledgerAccountId],
+    references: [merchantId, id],
+    onDelete: Restrict
+  )
+
+  createdAt DateTime @default(now())
+
+  @@index([merchantId, createdAt])
+  @@index([merchantId, journalEntryId])
+  @@index([merchantId, ledgerAccountId, createdAt])
+}
+
+model JournalEntry {
+  id             String           @id @onCreate(uuid())
+  merchantId     String
+  paymentId      String?
+  reference      String           @unique
+  idempotencyKey String
+  description    String
+  type           JournalEntryType
+  currency       PaymentCurrency
+  metadata       Json?
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  payment Payment? @relation(fields: [merchantId, paymentId], references: [merchantId, id], onDelete: Restrict)
+
+  entries LedgerEntry[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([merchantId, id])
+  @@unique([merchantId, idempotencyKey])
+  @@index([merchantId, paymentId])
+  @@index([merchantId, type])
+  @@index([merchantId, createdAt])
+}
+
+model LedgerAccount {
+  id                 String            @id @onCreate(uuid())
+  merchantId         String
+  merchantProviderId String?
+  name               String
+  code               String
+  type               LedgerAccountType
+  currency           PaymentCurrency   @default(NGN)
+  isActive           Boolean           @default(true)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  merchantProvider MerchantProvider? @relation(fields: [merchantId, merchantProviderId], references: [merchantId, id], onDelete: Restrict)
+
+  entries LedgerEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
+  @@unique([merchantId, code, currency])
+  @@unique([merchantId, id])
+  @@index([merchantProviderId])
+  @@index([merchantId, type])
 }

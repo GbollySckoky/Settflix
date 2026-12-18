@@ -8,6 +8,18 @@
       "model": "Customer",
       "namespace": "public"
     },
+    "JournalEntry": {
+      "model": "JournalEntry",
+      "namespace": "public"
+    },
+    "LedgerAccount": {
+      "model": "LedgerAccount",
+      "namespace": "public"
+    },
+    "LedgerEntry": {
+      "model": "LedgerEntry",
+      "namespace": "public"
+    },
     "Merchant": {
       "model": "Merchant",
       "namespace": "public"
@@ -18,6 +30,10 @@
     },
     "MerchantMember": {
       "model": "MerchantMember",
+      "namespace": "public"
+    },
+    "MerchantProvider": {
+      "model": "MerchantProvider",
       "namespace": "public"
     },
     "Payment": {
@@ -55,6 +71,77 @@
               {
                 "name": "REVOKED",
                 "value": "REVOKED"
+              }
+            ]
+          },
+          "JournalEntryType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PAYMENT",
+                "value": "PAYMENT"
+              },
+              {
+                "name": "REFUND",
+                "value": "REFUND"
+              },
+              {
+                "name": "CHARGEBACK",
+                "value": "CHARGEBACK"
+              },
+              {
+                "name": "SETTLEMENT",
+                "value": "SETTLEMENT"
+              },
+              {
+                "name": "FEE",
+                "value": "FEE"
+              },
+              {
+                "name": "REVERSAL",
+                "value": "REVERSAL"
+              },
+              {
+                "name": "ADJUSTMENT",
+                "value": "ADJUSTMENT"
+              }
+            ]
+          },
+          "LedgerAccountType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ASSET",
+                "value": "ASSET"
+              },
+              {
+                "name": "LIABILITY",
+                "value": "LIABILITY"
+              },
+              {
+                "name": "EQUITY",
+                "value": "EQUITY"
+              },
+              {
+                "name": "REVENUE",
+                "value": "REVENUE"
+              },
+              {
+                "name": "EXPENSE",
+                "value": "EXPENSE"
+              }
+            ]
+          },
+          "LedgerDirection": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "DEBIT",
+                "value": "DEBIT"
+              },
+              {
+                "name": "CREDIT",
+                "value": "CREDIT"
               }
             ]
           },
@@ -375,6 +462,506 @@
               "table": "Customer"
             }
           },
+          "JournalEntry": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "currency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentCurrency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "description": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "idempotencyKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "metadata": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reference": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "JournalEntryType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "entries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "journalEntryId"
+                  ]
+                },
+                "to": {
+                  "model": "LedgerEntry",
+                  "namespace": "public"
+                }
+              },
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              },
+              "payment": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "paymentId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "idempotencyKey": {
+                  "column": "idempotencyKey"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "metadata": {
+                  "column": "metadata"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "type": {
+                  "column": "type"
+                }
+              },
+              "namespaceId": "public",
+              "table": "JournalEntry"
+            }
+          },
+          "LedgerAccount": {
+            "fields": {
+              "code": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "currency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentCurrency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantProviderId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "LedgerAccountType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "entries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "ledgerAccountId"
+                  ]
+                },
+                "to": {
+                  "model": "LedgerEntry",
+                  "namespace": "public"
+                }
+              },
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              },
+              "merchantProvider": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "merchantProviderId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MerchantProvider",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "code": {
+                  "column": "code"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "merchantProviderId": {
+                  "column": "merchantProviderId"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "type": {
+                  "column": "type"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "LedgerAccount"
+            }
+          },
+          "LedgerEntry": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "description": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "direction": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "LedgerDirection",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "journalEntryId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ledgerAccountId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "journalEntry": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "journalEntryId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "JournalEntry",
+                  "namespace": "public"
+                }
+              },
+              "ledgerAccount": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "ledgerAccountId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "LedgerAccount",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "direction": {
+                  "column": "direction"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "journalEntryId": {
+                  "column": "journalEntryId"
+                },
+                "ledgerAccountId": {
+                  "column": "ledgerAccountId"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "LedgerEntry"
+            }
+          },
           "Merchant": {
             "fields": {
               "businessName": {
@@ -480,6 +1067,21 @@
                   "namespace": "public"
                 }
               },
+              "ledgerAccounts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "LedgerAccount",
+                  "namespace": "public"
+                }
+              },
               "members": {
                 "cardinality": "1:N",
                 "on": {
@@ -507,6 +1109,21 @@
                 },
                 "to": {
                   "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "providers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "MerchantProvider",
                   "namespace": "public"
                 }
               }
@@ -905,6 +1522,148 @@
               "table": "MerchantMember"
             }
           },
+          "MerchantProvider": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "isVerified": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "provider": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentGateway",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "ledgerAccounts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "merchantProviderId"
+                  ]
+                },
+                "to": {
+                  "model": "LedgerAccount",
+                  "namespace": "public"
+                }
+              },
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              },
+              "paymentAttempts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantProviderId"
+                  ]
+                },
+                "to": {
+                  "model": "PaymentAttempt",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "isVerified": {
+                  "column": "isVerified"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "provider": {
+                  "column": "provider"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "MerchantProvider"
+            }
+          },
           "Payment": {
             "fields": {
               "PaymentMethod": {
@@ -1163,6 +1922,13 @@
                   "kind": "scalar"
                 }
               },
+              "checkoutUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "completedAt": {
                 "nullable": true,
                 "type": {
@@ -1199,6 +1965,13 @@
               },
               "id": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantProviderId": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -1276,6 +2049,22 @@
               }
             },
             "relations": {
+              "merchantProvider": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "merchantProviderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MerchantProvider",
+                  "namespace": "public"
+                }
+              },
               "payment": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -1298,6 +2087,9 @@
                 "attemptNumber": {
                   "column": "attemptNumber"
                 },
+                "checkoutUrl": {
+                  "column": "checkoutUrl"
+                },
                 "completedAt": {
                   "column": "completedAt"
                 },
@@ -1312,6 +2104,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "merchantProviderId": {
+                  "column": "merchantProviderId"
                 },
                 "paymentGateway": {
                   "column": "paymentGateway"
@@ -1646,6 +2441,549 @@
                   ]
                 }
               ]
+            },
+            "JournalEntry": {
+              "checks": [
+                {
+                  "expression": "\"currency\" IN ('NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF')",
+                  "name": "JournalEntry_currency_check_b264fd08",
+                  "prefix": "JournalEntry_currency_check"
+                },
+                {
+                  "expression": "\"type\" IN ('PAYMENT', 'REFUND', 'CHARGEBACK', 'SETTLEMENT', 'FEE', 'REVERSAL', 'ADJUSTMENT')",
+                  "name": "JournalEntry_type_check_51dc68df",
+                  "prefix": "JournalEntry_type_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentCurrency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "idempotencyKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "metadata": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": true
+                },
+                "paymentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "JournalEntryType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "JournalEntry_merchantId_idx_ee13c67b"
+                  },
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "JournalEntry"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "JournalEntry_merchantId_paymentId_idx_3cd9d541"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "JournalEntry"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "createdAt"
+                  ],
+                  "name": "JournalEntry_merchantId_createdAt_idx_f2cf7716",
+                  "prefix": "JournalEntry_merchantId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "JournalEntry_merchantId_idx_ee13c67b",
+                  "prefix": "JournalEntry_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId"
+                  ],
+                  "name": "JournalEntry_merchantId_paymentId_idx_3cd9d541",
+                  "prefix": "JournalEntry_merchantId_paymentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "type"
+                  ],
+                  "name": "JournalEntry_merchantId_type_idx_44a46d82",
+                  "prefix": "JournalEntry_merchantId_type_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "idempotencyKey"
+                  ]
+                },
+                {
+                  "columns": [
+                    "reference"
+                  ]
+                }
+              ]
+            },
+            "LedgerAccount": {
+              "checks": [
+                {
+                  "expression": "\"currency\" IN ('NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF')",
+                  "name": "LedgerAccount_currency_check_b264fd08",
+                  "prefix": "LedgerAccount_currency_check"
+                },
+                {
+                  "expression": "\"type\" IN ('ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE')",
+                  "name": "LedgerAccount_type_check_d752447f",
+                  "prefix": "LedgerAccount_type_check"
+                }
+              ],
+              "columns": {
+                "code": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "NGN"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentCurrency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantProviderId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "LedgerAccountType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "LedgerAccount_merchantId_idx_ee13c67b"
+                  },
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LedgerAccount"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "LedgerAccount_merchantId_merchantProviderId_idx_570589c1"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "merchantProviderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LedgerAccount"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MerchantProvider"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "LedgerAccount_merchantId_idx_ee13c67b",
+                  "prefix": "LedgerAccount_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "merchantProviderId"
+                  ],
+                  "name": "LedgerAccount_merchantId_merchantProviderId_idx_570589c1",
+                  "prefix": "LedgerAccount_merchantId_merchantProviderId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "type"
+                  ],
+                  "name": "LedgerAccount_merchantId_type_idx_44a46d82",
+                  "prefix": "LedgerAccount_merchantId_type_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantProviderId"
+                  ],
+                  "name": "LedgerAccount_merchantProviderId_idx_8f757060",
+                  "prefix": "LedgerAccount_merchantProviderId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "code",
+                    "currency"
+                  ]
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
+                  ]
+                }
+              ]
+            },
+            "LedgerEntry": {
+              "checks": [
+                {
+                  "expression": "\"direction\" IN ('DEBIT', 'CREDIT')",
+                  "name": "LedgerEntry_direction_check_e2bfd96c",
+                  "prefix": "LedgerEntry_direction_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "direction": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "LedgerDirection",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "journalEntryId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ledgerAccountId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "LedgerEntry_merchantId_journalEntryId_idx_90c0e245"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "journalEntryId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LedgerEntry"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "JournalEntry"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "LedgerEntry_merchantId_ledgerAccountId_idx_11a89f3e"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "ledgerAccountId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LedgerEntry"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LedgerAccount"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "createdAt"
+                  ],
+                  "name": "LedgerEntry_merchantId_createdAt_idx_f2cf7716",
+                  "prefix": "LedgerEntry_merchantId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "journalEntryId"
+                  ],
+                  "name": "LedgerEntry_merchantId_journalEntryId_idx_90c0e245",
+                  "prefix": "LedgerEntry_merchantId_journalEntryId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "ledgerAccountId",
+                    "createdAt"
+                  ],
+                  "name": "LedgerEntry_merchantId_ledgerAccountId_createdAt_idx_7457906c",
+                  "prefix": "LedgerEntry_merchantId_ledgerAccountId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "ledgerAccountId"
+                  ],
+                  "name": "LedgerEntry_merchantId_ledgerAccountId_idx_11a89f3e",
+                  "prefix": "LedgerEntry_merchantId_ledgerAccountId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "Merchant": {
               "columns": {
@@ -2089,6 +3427,135 @@
                 }
               ]
             },
+            "MerchantProvider": {
+              "checks": [
+                {
+                  "expression": "\"provider\" IN ('paystack', 'flutterwave', 'monnify')",
+                  "name": "MerchantProvider_provider_check_1d8dd5f6",
+                  "prefix": "MerchantProvider_provider_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "isVerified": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "provider": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentGateway",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "MerchantProvider_merchantId_idx_ee13c67b"
+                  },
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MerchantProvider"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "MerchantProvider_merchantId_idx_ee13c67b",
+                  "prefix": "MerchantProvider_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "isActive"
+                  ],
+                  "name": "MerchantProvider_merchantId_isActive_idx_4fb4ecff",
+                  "prefix": "MerchantProvider_merchantId_isActive_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "provider"
+                  ]
+                }
+              ]
+            },
             "Payment": {
               "checks": [
                 {
@@ -2365,6 +3832,11 @@
                   "dataType": "pg/int4",
                   "nullable": false
                 },
+                "checkoutUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "completedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -2399,6 +3871,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "merchantProviderId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "paymentGateway": {
                   "codecId": "pg/text@1",
@@ -2464,6 +3941,26 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "PaymentAttempt_merchantProviderId_idx_8f757060"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantProviderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PaymentAttempt"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MerchantProvider"
+                  }
+                },
+                {
+                  "index": {
                     "name": "PaymentAttempt_paymentId_idx_b2fe9a10"
                   },
                   "source": {
@@ -2483,6 +3980,14 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "merchantProviderId"
+                  ],
+                  "name": "PaymentAttempt_merchantProviderId_idx_8f757060",
+                  "prefix": "PaymentAttempt_merchantProviderId_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "paymentGateway",
@@ -2634,6 +4139,35 @@
                 "REVOKED"
               ]
             },
+            "JournalEntryType": {
+              "kind": "valueSet",
+              "values": [
+                "PAYMENT",
+                "REFUND",
+                "CHARGEBACK",
+                "SETTLEMENT",
+                "FEE",
+                "REVERSAL",
+                "ADJUSTMENT"
+              ]
+            },
+            "LedgerAccountType": {
+              "kind": "valueSet",
+              "values": [
+                "ASSET",
+                "LIABILITY",
+                "EQUITY",
+                "REVENUE",
+                "EXPENSE"
+              ]
+            },
+            "LedgerDirection": {
+              "kind": "valueSet",
+              "values": [
+                "DEBIT",
+                "CREDIT"
+              ]
+            },
             "MerchantRole": {
               "kind": "valueSet",
               "values": [
@@ -2709,10 +4243,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "565f36988c4ef50f6f0ad15fef916db10fd32519d93e52f5847d3d8bb9ae7fd7"
+    "storageHash": "7043ed18bc6c1e445e8a2d411c19ea184843f434d408b5d63b1bc03b7b7e83f1"
   },
   "execution": {
-    "executionHash": "671b58625ad82bacada7731e086bc996de3a49595f12588ea6b15ba29fb31347",
+    "executionHash": "420daeaab4b94fc4ed4aeefbe9bd6110090d8dff92a012a4f663721908ded8de",
     "mutations": {
       "defaults": [
         {
@@ -2753,6 +4287,60 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "JournalEntry",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "LedgerAccount",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "LedgerAccount",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "LedgerEntry",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "Merchant",
             "field": "id",
             "namespace": "public"
@@ -2839,6 +4427,38 @@
           },
           "ref": {
             "entry": "MerchantMember",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "MerchantProvider",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "MerchantProvider",
             "field": "updatedAt",
             "namespace": "public"
           }

@@ -11,7 +11,7 @@ import type {
 export abstract class CustomerRepository {
   abstract create(
     data: CreateCustomer,
-  ): Promise<Pick<GetCustomer, 'email' | 'firstName'>>;
+  ): Promise<GetCustomer>;
   abstract getCustomer(key: CustomerKey): Promise<GetCustomer | null>;
   abstract findByEmail(data: FindCustomer): Promise<GetCustomer | null>;
   abstract getCustomers(
