@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'7043ed18bc6c1e445e8a2d411c19ea184843f434d408b5d63b1bc03b7b7e83f1'>;
+  StorageHashBase<'6780d6531db4799b27feda160be8aa14435131b35a03d4ff3ef42fa6e88d1314'>;
 export type ExecutionHash =
-  ExecutionHashBase<'420daeaab4b94fc4ed4aeefbe9bd6110090d8dff92a012a4f663721908ded8de'>;
+  ExecutionHashBase<'7b9774c11e25af8a3f3f7c6571eb793d36f5a6e4eebca1009be5bb3c80a611d3'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -393,6 +393,80 @@ type FieldTypeOverrides = {
             | 'unknown';
         };
       };
+      readonly Reconciliation: {
+        readonly attemptStatus: {
+          readonly output:
+            | 'initiated'
+            | 'pending'
+            | 'ongoing'
+            | 'processing'
+            | 'queued'
+            | 'success'
+            | 'failed'
+            | 'declined'
+            | 'abandoned'
+            | 'reversed'
+            | 'unknown';
+          readonly input:
+            | 'initiated'
+            | 'pending'
+            | 'ongoing'
+            | 'processing'
+            | 'queued'
+            | 'success'
+            | 'failed'
+            | 'declined'
+            | 'abandoned'
+            | 'reversed'
+            | 'unknown';
+        };
+        readonly expectedCurrency: {
+          readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+          readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        };
+        readonly gateway: {
+          readonly output: 'paystack' | 'flutterwave' | 'monnify';
+          readonly input: 'paystack' | 'flutterwave' | 'monnify';
+        };
+        readonly outcome: {
+          readonly output: 'matched' | 'mismatch' | 'pending' | 'unavailable' | 'missing_attempt';
+          readonly input: 'matched' | 'mismatch' | 'pending' | 'unavailable' | 'missing_attempt';
+        };
+        readonly paymentStatus: {
+          readonly output:
+            | 'created'
+            | 'pending'
+            | 'processing'
+            | 'success'
+            | 'failed'
+            | 'cancelled'
+            | 'expired'
+            | 'reversed';
+          readonly input:
+            | 'created'
+            | 'pending'
+            | 'processing'
+            | 'success'
+            | 'failed'
+            | 'cancelled'
+            | 'expired'
+            | 'reversed';
+        };
+      };
+      readonly Settlement: {
+        readonly currency: {
+          readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+          readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        };
+        readonly gateway: {
+          readonly output: 'paystack' | 'flutterwave' | 'monnify';
+          readonly input: 'paystack' | 'flutterwave' | 'monnify';
+        };
+        readonly status: {
+          readonly output: 'pending' | 'reported_received' | 'discrepancy';
+          readonly input: 'pending' | 'reported_received' | 'discrepancy';
+        };
+      };
     };
   };
 };
@@ -534,6 +608,80 @@ type ColumnTypeOverrides = {
           | 'unknown';
       };
     };
+    readonly Reconciliation: {
+      readonly attemptStatus: {
+        readonly output:
+          | 'initiated'
+          | 'pending'
+          | 'ongoing'
+          | 'processing'
+          | 'queued'
+          | 'success'
+          | 'failed'
+          | 'declined'
+          | 'abandoned'
+          | 'reversed'
+          | 'unknown';
+        readonly input:
+          | 'initiated'
+          | 'pending'
+          | 'ongoing'
+          | 'processing'
+          | 'queued'
+          | 'success'
+          | 'failed'
+          | 'declined'
+          | 'abandoned'
+          | 'reversed'
+          | 'unknown';
+      };
+      readonly expectedCurrency: {
+        readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+      };
+      readonly gateway: {
+        readonly output: 'paystack' | 'flutterwave' | 'monnify';
+        readonly input: 'paystack' | 'flutterwave' | 'monnify';
+      };
+      readonly outcome: {
+        readonly output: 'matched' | 'mismatch' | 'pending' | 'unavailable' | 'missing_attempt';
+        readonly input: 'matched' | 'mismatch' | 'pending' | 'unavailable' | 'missing_attempt';
+      };
+      readonly paymentStatus: {
+        readonly output:
+          | 'created'
+          | 'pending'
+          | 'processing'
+          | 'success'
+          | 'failed'
+          | 'cancelled'
+          | 'expired'
+          | 'reversed';
+        readonly input:
+          | 'created'
+          | 'pending'
+          | 'processing'
+          | 'success'
+          | 'failed'
+          | 'cancelled'
+          | 'expired'
+          | 'reversed';
+      };
+    };
+    readonly Settlement: {
+      readonly currency: {
+        readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+      };
+      readonly gateway: {
+        readonly output: 'paystack' | 'flutterwave' | 'monnify';
+        readonly input: 'paystack' | 'flutterwave' | 'monnify';
+      };
+      readonly status: {
+        readonly output: 'pending' | 'reported_received' | 'discrepancy';
+        readonly input: 'pending' | 'reported_received' | 'discrepancy';
+      };
+    };
   };
 };
 export type StorageColumnTypes = ColumnTypesFromStorage<
@@ -625,6 +773,7 @@ export namespace Models {
     members: public_MerchantMember[];
     payments: public_Payment[];
     providers: public_MerchantProvider[];
+    settlements: public_Settlement[];
     readonly [RelationKeys]?:
       | 'createdBy'
       | 'customers'
@@ -632,7 +781,8 @@ export namespace Models {
       | 'ledgerAccounts'
       | 'members'
       | 'payments'
-      | 'providers';
+      | 'providers'
+      | 'settlements';
   };
   export type public_MerchantInvitation = {
     acceptedAt: FieldOutputTypes['public']['MerchantInvitation']['acceptedAt'];
@@ -699,7 +849,10 @@ export namespace Models {
     customer: public_Customer;
     merchant: public_Merchant;
     paymentAttempts: public_PaymentAttempt[];
-    readonly [RelationKeys]?: 'customer' | 'merchant' | 'paymentAttempts';
+    reconciliations: public_Reconciliation[];
+    settlementItems: public_SettlementItem[];
+    readonly [RelationKeys]?:
+      'customer' | 'merchant' | 'paymentAttempts' | 'reconciliations' | 'settlementItems';
   };
   export type public_PaymentAttempt = {
     attemptNumber: FieldOutputTypes['public']['PaymentAttempt']['attemptNumber'];
@@ -720,6 +873,58 @@ export namespace Models {
     merchantProvider: public_MerchantProvider | null;
     payment: public_Payment;
     readonly [RelationKeys]?: 'merchantProvider' | 'payment';
+  };
+  export type public_Reconciliation = {
+    attemptReference: FieldOutputTypes['public']['Reconciliation']['attemptReference'];
+    attemptStatus: FieldOutputTypes['public']['Reconciliation']['attemptStatus'];
+    checkedById: FieldOutputTypes['public']['Reconciliation']['checkedById'];
+    createdAt: FieldOutputTypes['public']['Reconciliation']['createdAt'];
+    expectedAmount: FieldOutputTypes['public']['Reconciliation']['expectedAmount'];
+    expectedCurrency: FieldOutputTypes['public']['Reconciliation']['expectedCurrency'];
+    gateway: FieldOutputTypes['public']['Reconciliation']['gateway'];
+    gatewayAmount: FieldOutputTypes['public']['Reconciliation']['gatewayAmount'];
+    gatewayCurrency: FieldOutputTypes['public']['Reconciliation']['gatewayCurrency'];
+    gatewayStatus: FieldOutputTypes['public']['Reconciliation']['gatewayStatus'];
+    id: FieldOutputTypes['public']['Reconciliation']['id'];
+    merchantId: FieldOutputTypes['public']['Reconciliation']['merchantId'];
+    outcome: FieldOutputTypes['public']['Reconciliation']['outcome'];
+    paymentId: FieldOutputTypes['public']['Reconciliation']['paymentId'];
+    paymentStatus: FieldOutputTypes['public']['Reconciliation']['paymentStatus'];
+    reason: FieldOutputTypes['public']['Reconciliation']['reason'];
+    items: public_SettlementItem[];
+    payment: public_Payment;
+    readonly [RelationKeys]?: 'items' | 'payment';
+  };
+  export type public_Settlement = {
+    createdAt: FieldOutputTypes['public']['Settlement']['createdAt'];
+    createdById: FieldOutputTypes['public']['Settlement']['createdById'];
+    currency: FieldOutputTypes['public']['Settlement']['currency'];
+    feeAmount: FieldOutputTypes['public']['Settlement']['feeAmount'];
+    gateway: FieldOutputTypes['public']['Settlement']['gateway'];
+    grossAmount: FieldOutputTypes['public']['Settlement']['grossAmount'];
+    id: FieldOutputTypes['public']['Settlement']['id'];
+    merchantId: FieldOutputTypes['public']['Settlement']['merchantId'];
+    netAmount: FieldOutputTypes['public']['Settlement']['netAmount'];
+    receivedAmount: FieldOutputTypes['public']['Settlement']['receivedAmount'];
+    reference: FieldOutputTypes['public']['Settlement']['reference'];
+    reportedAt: FieldOutputTypes['public']['Settlement']['reportedAt'];
+    reportedById: FieldOutputTypes['public']['Settlement']['reportedById'];
+    status: FieldOutputTypes['public']['Settlement']['status'];
+    items: public_SettlementItem[];
+    merchant: public_Merchant;
+    readonly [RelationKeys]?: 'items' | 'merchant';
+  };
+  export type public_SettlementItem = {
+    amount: FieldOutputTypes['public']['SettlementItem']['amount'];
+    id: FieldOutputTypes['public']['SettlementItem']['id'];
+    merchantId: FieldOutputTypes['public']['SettlementItem']['merchantId'];
+    paymentId: FieldOutputTypes['public']['SettlementItem']['paymentId'];
+    reconciliationId: FieldOutputTypes['public']['SettlementItem']['reconciliationId'];
+    settlementId: FieldOutputTypes['public']['SettlementItem']['settlementId'];
+    payment: public_Payment;
+    reconciliation: public_Reconciliation;
+    settlement: public_Settlement;
+    readonly [RelationKeys]?: 'payment' | 'reconciliation' | 'settlement';
   };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
@@ -753,6 +958,9 @@ export declare const models: {
     MerchantProvider: Models.public_MerchantProvider;
     Payment: Models.public_Payment;
     PaymentAttempt: Models.public_PaymentAttempt;
+    Reconciliation: Models.public_Reconciliation;
+    Settlement: Models.public_Settlement;
+    SettlementItem: Models.public_SettlementItem;
     User: Models.public_User;
   };
 };
@@ -1962,6 +2170,373 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Reconciliation: {
+              columns: {
+                readonly attemptReference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly attemptStatus: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly checkedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expectedAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly expectedCurrency: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly gateway: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly gatewayAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly gatewayCurrency: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly gatewayStatus: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly merchantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly outcome: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paymentId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paymentStatus: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['merchantId', 'paymentId', 'id'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'Reconciliation_merchantId_outcome_createdAt_idx_f5b4bb62';
+                  readonly prefix: 'Reconciliation_merchantId_outcome_createdAt_idx';
+                  readonly columns: readonly ['merchantId', 'outcome', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Reconciliation_merchantId_paymentId_createdAt_idx_35e587f8';
+                  readonly prefix: 'Reconciliation_merchantId_paymentId_createdAt_idx';
+                  readonly columns: readonly ['merchantId', 'paymentId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Reconciliation_merchantId_paymentId_idx_3cd9d541';
+                  readonly prefix: 'Reconciliation_merchantId_paymentId_idx';
+                  readonly columns: readonly ['merchantId', 'paymentId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Reconciliation';
+                    readonly columns: readonly ['merchantId', 'paymentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['merchantId', 'id'];
+                  };
+                },
+              ];
+            };
+            readonly Settlement: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly currency: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly feeAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly gateway: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly grossAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly merchantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly netAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly receivedAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reportedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly reportedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'pending'>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['merchantId', 'id'] },
+                { readonly columns: readonly ['merchantId', 'reference'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'Settlement_merchantId_createdAt_idx_f2cf7716';
+                  readonly prefix: 'Settlement_merchantId_createdAt_idx';
+                  readonly columns: readonly ['merchantId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Settlement_merchantId_idx_ee13c67b';
+                  readonly prefix: 'Settlement_merchantId_idx';
+                  readonly columns: readonly ['merchantId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Settlement';
+                    readonly columns: readonly ['merchantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Merchant';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly SettlementItem: {
+              columns: {
+                readonly amount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly merchantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paymentId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reconciliationId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly settlementId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['merchantId', 'paymentId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'SettlementItem_merchantId_paymentId_reconciliationId_i_7e764d6f';
+                  readonly prefix: 'SettlementItem_merchantId_paymentId_reconciliationId_i';
+                  readonly columns: readonly ['merchantId', 'paymentId', 'reconciliationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'SettlementItem_merchantId_settlementId_idx_1a4a89fe';
+                  readonly prefix: 'SettlementItem_merchantId_settlementId_idx';
+                  readonly columns: readonly ['merchantId', 'settlementId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SettlementItem';
+                    readonly columns: readonly ['merchantId', 'paymentId', 'reconciliationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Reconciliation';
+                    readonly columns: readonly ['merchantId', 'paymentId', 'id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SettlementItem';
+                    readonly columns: readonly ['merchantId', 'settlementId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Settlement';
+                    readonly columns: readonly ['merchantId', 'id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SettlementItem';
+                    readonly columns: readonly ['merchantId', 'paymentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['merchantId', 'id'];
+                  };
+                },
+              ];
+            };
             readonly User: {
               columns: {
                 readonly createdAt: {
@@ -2136,6 +2711,20 @@ type ContractBase = Omit<
                 'reversed',
               ];
             };
+            readonly ReconciliationOutcome: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'matched',
+                'mismatch',
+                'pending',
+                'unavailable',
+                'missing_attempt',
+              ];
+            };
+            readonly SettlementStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['pending', 'reported_received', 'discrepancy'];
+            };
           };
         };
       };
@@ -2177,6 +2766,18 @@ type ContractBase = Omit<
     readonly PaymentAttempt: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PaymentAttempt';
+    };
+    readonly Reconciliation: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Reconciliation';
+    };
+    readonly Settlement: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Settlement';
+    };
+    readonly SettlementItem: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'SettlementItem';
     };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
@@ -2672,6 +3273,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['merchantId'];
                 };
               };
+              readonly settlements: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Settlement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['merchantId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Merchant';
@@ -3114,6 +3726,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['paymentId'];
                 };
               };
+              readonly reconciliations: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Reconciliation';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'id'];
+                  readonly targetFields: readonly ['merchantId', 'paymentId'];
+                };
+              };
+              readonly settlementItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SettlementItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'id'];
+                  readonly targetFields: readonly ['merchantId', 'paymentId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Payment';
@@ -3257,6 +3891,344 @@ type ContractBase = Omit<
                 readonly reference: { readonly column: 'reference' };
                 readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly Reconciliation: {
+            readonly fields: {
+              readonly attemptReference: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly attemptStatus: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly checkedById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expectedAmount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly expectedCurrency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly gateway: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly gatewayAmount: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                };
+              };
+              readonly gatewayCurrency: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly gatewayStatus: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly merchantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly outcome: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentStatus: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly items: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SettlementItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'paymentId', 'id'];
+                  readonly targetFields: readonly ['merchantId', 'paymentId', 'reconciliationId'];
+                };
+              };
+              readonly payment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'paymentId'];
+                  readonly targetFields: readonly ['merchantId', 'id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Reconciliation';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attemptReference: { readonly column: 'attemptReference' };
+                readonly attemptStatus: { readonly column: 'attemptStatus' };
+                readonly checkedById: { readonly column: 'checkedById' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expectedAmount: { readonly column: 'expectedAmount' };
+                readonly expectedCurrency: { readonly column: 'expectedCurrency' };
+                readonly gateway: { readonly column: 'gateway' };
+                readonly gatewayAmount: { readonly column: 'gatewayAmount' };
+                readonly gatewayCurrency: { readonly column: 'gatewayCurrency' };
+                readonly gatewayStatus: { readonly column: 'gatewayStatus' };
+                readonly id: { readonly column: 'id' };
+                readonly merchantId: { readonly column: 'merchantId' };
+                readonly outcome: { readonly column: 'outcome' };
+                readonly paymentId: { readonly column: 'paymentId' };
+                readonly paymentStatus: { readonly column: 'paymentStatus' };
+                readonly reason: { readonly column: 'reason' };
+              };
+            };
+          };
+          readonly Settlement: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly currency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly feeAmount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                };
+              };
+              readonly gateway: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly grossAmount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly merchantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly netAmount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                };
+              };
+              readonly receivedAmount: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 16; readonly scale: 2 };
+                };
+              };
+              readonly reference: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reportedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly reportedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly items: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SettlementItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'id'];
+                  readonly targetFields: readonly ['merchantId', 'settlementId'];
+                };
+              };
+              readonly merchant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Merchant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Settlement';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly createdById: { readonly column: 'createdById' };
+                readonly currency: { readonly column: 'currency' };
+                readonly feeAmount: { readonly column: 'feeAmount' };
+                readonly gateway: { readonly column: 'gateway' };
+                readonly grossAmount: { readonly column: 'grossAmount' };
+                readonly id: { readonly column: 'id' };
+                readonly merchantId: { readonly column: 'merchantId' };
+                readonly netAmount: { readonly column: 'netAmount' };
+                readonly receivedAmount: { readonly column: 'receivedAmount' };
+                readonly reference: { readonly column: 'reference' };
+                readonly reportedAt: { readonly column: 'reportedAt' };
+                readonly reportedById: { readonly column: 'reportedById' };
+                readonly status: { readonly column: 'status' };
+              };
+            };
+          };
+          readonly SettlementItem: {
+            readonly fields: {
+              readonly amount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly merchantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reconciliationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly settlementId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly payment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'paymentId'];
+                  readonly targetFields: readonly ['merchantId', 'id'];
+                };
+              };
+              readonly reconciliation: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Reconciliation';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'paymentId', 'reconciliationId'];
+                  readonly targetFields: readonly ['merchantId', 'paymentId', 'id'];
+                };
+              };
+              readonly settlement: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Settlement';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'settlementId'];
+                  readonly targetFields: readonly ['merchantId', 'id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'SettlementItem';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amount: { readonly column: 'amount' };
+                readonly id: { readonly column: 'id' };
+                readonly merchantId: { readonly column: 'merchantId' };
+                readonly paymentId: { readonly column: 'paymentId' };
+                readonly reconciliationId: { readonly column: 'reconciliationId' };
+                readonly settlementId: { readonly column: 'settlementId' };
               };
             };
           };
@@ -3488,6 +4460,24 @@ type ContractBase = Omit<
               { readonly name: 'reversed'; readonly value: 'reversed' },
             ];
           };
+          readonly ReconciliationOutcome: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'matched'; readonly value: 'matched' },
+              { readonly name: 'mismatch'; readonly value: 'mismatch' },
+              { readonly name: 'pending'; readonly value: 'pending' },
+              { readonly name: 'unavailable'; readonly value: 'unavailable' },
+              { readonly name: 'missing_attempt'; readonly value: 'missing_attempt' },
+            ];
+          };
+          readonly SettlementStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'pending'; readonly value: 'pending' },
+              { readonly name: 'reported_received'; readonly value: 'reported_received' },
+              { readonly name: 'discrepancy'; readonly value: 'discrepancy' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
           readonly InvitationStatus: readonly [
@@ -3566,6 +4556,18 @@ type ContractBase = Omit<
             { readonly name: 'cancelled'; readonly value: 'cancelled' },
             { readonly name: 'expired'; readonly value: 'expired' },
             { readonly name: 'reversed'; readonly value: 'reversed' },
+          ];
+          readonly ReconciliationOutcome: readonly [
+            { readonly name: 'matched'; readonly value: 'matched' },
+            { readonly name: 'mismatch'; readonly value: 'mismatch' },
+            { readonly name: 'pending'; readonly value: 'pending' },
+            { readonly name: 'unavailable'; readonly value: 'unavailable' },
+            { readonly name: 'missing_attempt'; readonly value: 'missing_attempt' },
+          ];
+          readonly SettlementStatus: readonly [
+            { readonly name: 'pending'; readonly value: 'pending' },
+            { readonly name: 'reported_received'; readonly value: 'reported_received' },
+            { readonly name: 'discrepancy'; readonly value: 'discrepancy' },
           ];
         };
       };
@@ -3811,6 +4813,30 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'PaymentAttempt';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Reconciliation';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Settlement';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'SettlementItem';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

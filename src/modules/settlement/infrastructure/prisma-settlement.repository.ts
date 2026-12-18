@@ -1,0 +1,155 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  Page,
+  pageBounds,
+  type Pagination,
+} from '../../../common/pagination.js';
+import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { isUniqueViolation } from '../../../infrastructure/database/unique-violation.js';
+import {
+  SettlementRepository,
+  cents,
+  totals,
+  type BatchInput,
+  type Item,
+} from '../domain/settlement.js';
+
+@Injectable()
+export class PrismaSettlementRepository extends SettlementRepository {
+  constructor(private readonly prisma: PrismaService) {
+    super();
+  }
+  async create(merchantId: string, userId: string, input: BatchInput) {
+    try {
+      return await this.prisma.db.transaction(async (tx) => {
+        const {
+          Payment,
+          PaymentAttempt,
+          Reconciliation,
+          Settlement,
+          SettlementItem,
+        } = tx.orm.public;
+        const items: Item[] = [];
+        // Lock payments in a consistent order for overlapping batches.
+        const payments = await Payment.where({ merchantId })
+          .where((p) => p.id.in(input.paymentIds))
+          .orderBy((p) => p.id.asc())
+          .forUpdate()
+          .all();
+        const first = payments[0];
+        if (!first || payments.length !== input.paymentIds.length)
+          throw new NotFoundException('Payment not found');
+        for (const payment of payments) {
+          if (
+            payment.status !== 'success' ||
+            !payment.paidAt ||
+            payment.currency !== first.currency ||
+            payment.paymentGateway !== first.paymentGateway
+          )
+            throw new ConflictException(
+              'Select successful payments in one currency from one gateway',
+            );
+          const paymentId = payment.id;
+          const latest = await Reconciliation.where({ merchantId, paymentId })
+            .orderBy([(c) => c.createdAt.desc(), (c) => c.id.desc()])
+            .first();
+          const attempt = await PaymentAttempt.where({ paymentId })
+            .orderBy((a) => a.attemptNumber.desc())
+            .first();
+          if (
+            !latest ||
+            latest.outcome !== 'matched' ||
+            latest.paymentStatus !== 'success' ||
+            latest.gatewayStatus !== 'success' ||
+            latest.gateway !== payment.paymentGateway ||
+            latest.expectedAmount !== payment.amount ||
+            latest.expectedCurrency !== payment.currency ||
+            attempt?.status !== 'success' ||
+            latest.attemptReference !== attempt.reference
+          )
+            throw new ConflictException(
+              'Each payment needs a matching successful reconciliation for its latest attempt',
+            );
+          items.push({
+            paymentId,
+            reconciliationId: latest.id,
+            amount: payment.amount,
+          });
+        }
+        const batch = await Settlement.create({
+          merchantId,
+          createdById: userId,
+          reference: input.reference.trim(),
+          gateway: first.paymentGateway,
+          currency: first.currency,
+          ...totals(items, input.feeAmount),
+        });
+        for (const item of items)
+          await SettlementItem.create({
+            ...item,
+            merchantId,
+            settlementId: batch.id,
+          });
+        return batch;
+      });
+    } catch (error) {
+      if (isUniqueViolation(error))
+        throw new ConflictException(
+          'Duplicate settlement reference or payment already included in a settlement',
+        );
+      throw error;
+    }
+  }
+  async report(merchantId: string, userId: string, id: string, amount: string) {
+    return this.prisma.db.transaction(async (tx) => {
+      const query = tx.orm.public.Settlement.where({ merchantId, id });
+      const batch = await query.forUpdate().first();
+      if (!batch) throw new NotFoundException('Settlement not found');
+      if (batch.status !== 'pending') {
+        if (
+          batch.receivedAmount !== null &&
+          cents(batch.receivedAmount) === cents(amount)
+        )
+          return batch;
+        throw new ConflictException('Receipt already recorded');
+      }
+      const updated = await query.update({
+        receivedAmount: amount,
+        reportedById: userId,
+        reportedAt: new Date(),
+        status:
+          cents(amount) === cents(batch.netAmount)
+            ? 'reported_received'
+            : 'discrepancy',
+      });
+      if (!updated) throw new NotFoundException('Settlement not found');
+      return updated;
+    });
+  }
+  async list(merchantId: string, filters: Pagination) {
+    const bounds = pageBounds(filters);
+    const query = this.prisma.db.orm.public.Settlement.where({ merchantId });
+    const [{ total }, rows] = await Promise.all([
+      query.aggregate((a) => ({ total: a.count() })),
+      query
+        .orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()])
+        .offset(bounds.offset)
+        .limit(bounds.limit)
+        .all(),
+    ]);
+    return new Page(rows, total, bounds);
+  }
+  async details(merchantId: string, id: string) {
+    const { Settlement, SettlementItem } = this.prisma.db.orm.public;
+    const batch = await Settlement.where({ merchantId, id }).first();
+    if (!batch) throw new NotFoundException('Settlement not found');
+    const items = await SettlementItem.where({ merchantId, settlementId: id })
+      .select('paymentId', 'reconciliationId', 'amount')
+      .all();
+    return { ...batch, items };
+  }
+}

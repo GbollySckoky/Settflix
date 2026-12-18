@@ -44,6 +44,18 @@
       "model": "PaymentAttempt",
       "namespace": "public"
     },
+    "Reconciliation": {
+      "model": "Reconciliation",
+      "namespace": "public"
+    },
+    "Settlement": {
+      "model": "Settlement",
+      "namespace": "public"
+    },
+    "SettlementItem": {
+      "model": "SettlementItem",
+      "namespace": "public"
+    },
     "User": {
       "model": "User",
       "namespace": "public"
@@ -328,6 +340,48 @@
               {
                 "name": "reversed",
                 "value": "reversed"
+              }
+            ]
+          },
+          "ReconciliationOutcome": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "matched",
+                "value": "matched"
+              },
+              {
+                "name": "mismatch",
+                "value": "mismatch"
+              },
+              {
+                "name": "pending",
+                "value": "pending"
+              },
+              {
+                "name": "unavailable",
+                "value": "unavailable"
+              },
+              {
+                "name": "missing_attempt",
+                "value": "missing_attempt"
+              }
+            ]
+          },
+          "SettlementStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "pending",
+                "value": "pending"
+              },
+              {
+                "name": "reported_received",
+                "value": "reported_received"
+              },
+              {
+                "name": "discrepancy",
+                "value": "discrepancy"
               }
             ]
           }
@@ -1126,6 +1180,21 @@
                   "model": "MerchantProvider",
                   "namespace": "public"
                 }
+              },
+              "settlements": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "Settlement",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1859,6 +1928,40 @@
                   "model": "PaymentAttempt",
                   "namespace": "public"
                 }
+              },
+              "reconciliations": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "paymentId"
+                  ]
+                },
+                "to": {
+                  "model": "Reconciliation",
+                  "namespace": "public"
+                }
+              },
+              "settlementItems": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "paymentId"
+                  ]
+                },
+                "to": {
+                  "model": "SettlementItem",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -2132,6 +2235,613 @@
               },
               "namespaceId": "public",
               "table": "PaymentAttempt"
+            }
+          },
+          "Reconciliation": {
+            "fields": {
+              "attemptReference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "attemptStatus": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentAttemptStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "checkedById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "expectedAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "expectedCurrency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentCurrency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "gateway": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentGateway",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "gatewayAmount": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                }
+              },
+              "gatewayCurrency": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "gatewayStatus": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "outcome": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ReconciliationOutcome",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "paymentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentStatus": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "reason": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "paymentId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "paymentId",
+                    "reconciliationId"
+                  ]
+                },
+                "to": {
+                  "model": "SettlementItem",
+                  "namespace": "public"
+                }
+              },
+              "payment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "paymentId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "attemptReference": {
+                  "column": "attemptReference"
+                },
+                "attemptStatus": {
+                  "column": "attemptStatus"
+                },
+                "checkedById": {
+                  "column": "checkedById"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expectedAmount": {
+                  "column": "expectedAmount"
+                },
+                "expectedCurrency": {
+                  "column": "expectedCurrency"
+                },
+                "gateway": {
+                  "column": "gateway"
+                },
+                "gatewayAmount": {
+                  "column": "gatewayAmount"
+                },
+                "gatewayCurrency": {
+                  "column": "gatewayCurrency"
+                },
+                "gatewayStatus": {
+                  "column": "gatewayStatus"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "outcome": {
+                  "column": "outcome"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
+                "paymentStatus": {
+                  "column": "paymentStatus"
+                },
+                "reason": {
+                  "column": "reason"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Reconciliation"
+            }
+          },
+          "Settlement": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "currency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentCurrency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "feeAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                }
+              },
+              "gateway": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentGateway",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "grossAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "netAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                }
+              },
+              "receivedAmount": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                }
+              },
+              "reference": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reportedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "reportedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "SettlementStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "settlementId"
+                  ]
+                },
+                "to": {
+                  "model": "SettlementItem",
+                  "namespace": "public"
+                }
+              },
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdById": {
+                  "column": "createdById"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "feeAmount": {
+                  "column": "feeAmount"
+                },
+                "gateway": {
+                  "column": "gateway"
+                },
+                "grossAmount": {
+                  "column": "grossAmount"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "netAmount": {
+                  "column": "netAmount"
+                },
+                "receivedAmount": {
+                  "column": "receivedAmount"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "reportedAt": {
+                  "column": "reportedAt"
+                },
+                "reportedById": {
+                  "column": "reportedById"
+                },
+                "status": {
+                  "column": "status"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Settlement"
+            }
+          },
+          "SettlementItem": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reconciliationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "settlementId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "payment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "paymentId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "reconciliation": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "paymentId",
+                    "reconciliationId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "paymentId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Reconciliation",
+                  "namespace": "public"
+                }
+              },
+              "settlement": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "settlementId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Settlement",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
+                "reconciliationId": {
+                  "column": "reconciliationId"
+                },
+                "settlementId": {
+                  "column": "settlementId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "SettlementItem"
             }
           },
           "User": {
@@ -4025,6 +4735,575 @@
                 }
               ]
             },
+            "Reconciliation": {
+              "checks": [
+                {
+                  "expression": "\"attemptStatus\" IN ('initiated', 'pending', 'ongoing', 'processing', 'queued', 'success', 'failed', 'declined', 'abandoned', 'reversed', 'unknown')",
+                  "name": "Reconciliation_attemptStatus_check_d7ff2065",
+                  "prefix": "Reconciliation_attemptStatus_check"
+                },
+                {
+                  "expression": "\"expectedCurrency\" IN ('NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF')",
+                  "name": "Reconciliation_expectedCurrency_check_e30a95c1",
+                  "prefix": "Reconciliation_expectedCurrency_check"
+                },
+                {
+                  "expression": "\"gateway\" IN ('paystack', 'flutterwave', 'monnify')",
+                  "name": "Reconciliation_gateway_check_d8484d3f",
+                  "prefix": "Reconciliation_gateway_check"
+                },
+                {
+                  "expression": "\"outcome\" IN ('matched', 'mismatch', 'pending', 'unavailable', 'missing_attempt')",
+                  "name": "Reconciliation_outcome_check_ae16aa17",
+                  "prefix": "Reconciliation_outcome_check"
+                },
+                {
+                  "expression": "\"paymentStatus\" IN ('created', 'pending', 'processing', 'success', 'failed', 'cancelled', 'expired', 'reversed')",
+                  "name": "Reconciliation_paymentStatus_check_ec2aa816",
+                  "prefix": "Reconciliation_paymentStatus_check"
+                }
+              ],
+              "columns": {
+                "attemptReference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "attemptStatus": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentAttemptStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "checkedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "expectedAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "expectedCurrency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentCurrency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "gateway": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentGateway",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "gatewayAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                },
+                "gatewayCurrency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "gatewayStatus": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "outcome": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ReconciliationOutcome",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "paymentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "paymentStatus": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Reconciliation_merchantId_paymentId_idx_3cd9d541"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Reconciliation"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "outcome",
+                    "createdAt"
+                  ],
+                  "name": "Reconciliation_merchantId_outcome_createdAt_idx_f5b4bb62",
+                  "prefix": "Reconciliation_merchantId_outcome_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId",
+                    "createdAt"
+                  ],
+                  "name": "Reconciliation_merchantId_paymentId_createdAt_idx_35e587f8",
+                  "prefix": "Reconciliation_merchantId_paymentId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId"
+                  ],
+                  "name": "Reconciliation_merchantId_paymentId_idx_3cd9d541",
+                  "prefix": "Reconciliation_merchantId_paymentId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId",
+                    "id"
+                  ]
+                }
+              ]
+            },
+            "Settlement": {
+              "checks": [
+                {
+                  "expression": "\"currency\" IN ('NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF')",
+                  "name": "Settlement_currency_check_b264fd08",
+                  "prefix": "Settlement_currency_check"
+                },
+                {
+                  "expression": "\"gateway\" IN ('paystack', 'flutterwave', 'monnify')",
+                  "name": "Settlement_gateway_check_d8484d3f",
+                  "prefix": "Settlement_gateway_check"
+                },
+                {
+                  "expression": "\"status\" IN ('pending', 'reported_received', 'discrepancy')",
+                  "name": "Settlement_status_check_5540db45",
+                  "prefix": "Settlement_status_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentCurrency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "feeAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                },
+                "gateway": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentGateway",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "grossAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "netAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                },
+                "receivedAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 16,
+                    "scale": 2
+                  }
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reportedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "reportedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "pending"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "SettlementStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Settlement_merchantId_idx_ee13c67b"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Settlement"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "createdAt"
+                  ],
+                  "name": "Settlement_merchantId_createdAt_idx_f2cf7716",
+                  "prefix": "Settlement_merchantId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "Settlement_merchantId_idx_ee13c67b",
+                  "prefix": "Settlement_merchantId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "reference"
+                  ]
+                }
+              ]
+            },
+            "SettlementItem": {
+              "columns": {
+                "amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "paymentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reconciliationId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "settlementId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "SettlementItem_merchantId_paymentId_reconciliationId_i_7e764d6f"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId",
+                      "reconciliationId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SettlementItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Reconciliation"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "SettlementItem_merchantId_settlementId_idx_1a4a89fe"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "settlementId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SettlementItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Settlement"
+                  }
+                },
+                {
+                  "index": {
+                    "unique": [
+                      "merchantId",
+                      "paymentId"
+                    ]
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SettlementItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId",
+                    "reconciliationId"
+                  ],
+                  "name": "SettlementItem_merchantId_paymentId_reconciliationId_i_7e764d6f",
+                  "prefix": "SettlementItem_merchantId_paymentId_reconciliationId_i",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "settlementId"
+                  ],
+                  "name": "SettlementItem_merchantId_settlementId_idx_1a4a89fe",
+                  "prefix": "SettlementItem_merchantId_settlementId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId"
+                  ]
+                }
+              ]
+            },
             "User": {
               "columns": {
                 "createdAt": {
@@ -4236,6 +5515,24 @@
                 "expired",
                 "reversed"
               ]
+            },
+            "ReconciliationOutcome": {
+              "kind": "valueSet",
+              "values": [
+                "matched",
+                "mismatch",
+                "pending",
+                "unavailable",
+                "missing_attempt"
+              ]
+            },
+            "SettlementStatus": {
+              "kind": "valueSet",
+              "values": [
+                "pending",
+                "reported_received",
+                "discrepancy"
+              ]
             }
           }
         },
@@ -4243,10 +5540,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7043ed18bc6c1e445e8a2d411c19ea184843f434d408b5d63b1bc03b7b7e83f1"
+    "storageHash": "6780d6531db4799b27feda160be8aa14435131b35a03d4ff3ef42fa6e88d1314"
   },
   "execution": {
-    "executionHash": "420daeaab4b94fc4ed4aeefbe9bd6110090d8dff92a012a4f663721908ded8de",
+    "executionHash": "7b9774c11e25af8a3f3f7c6571eb793d36f5a6e4eebca1009be5bb3c80a611d3",
     "mutations": {
       "defaults": [
         {
@@ -4524,6 +5821,39 @@
           "ref": {
             "entry": "PaymentAttempt",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Reconciliation",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Settlement",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "SettlementItem",
+            "field": "id",
             "namespace": "public"
           }
         },
