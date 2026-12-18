@@ -4,6 +4,8 @@ import type { PaymentMethod } from '../enum/payment-method.js';
 
 export interface PaymentAttempt {
   id: string;
+  merchantProviderId?: string | null;
+  checkoutUrl?: string | null;
   paymentId: string;
   attemptNumber: number;
   paymentGateway: PaymentGateway;
@@ -17,4 +19,3 @@ export interface PaymentAttempt {
   createdAt: Date;
   updatedAt: Date;
 }
-

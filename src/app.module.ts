@@ -1,3 +1,6 @@
+import { PaymentModule } from './modules/payment/payment.module.js';
+import { LedgerModule } from './modules/ledger/ledger.module.js';
+import { MerchantProviderModule } from './modules/merchantProvider/merchant-provider.module.js';
 import { CustomerModule } from './modules/customer/customer.module.js';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
@@ -7,7 +10,15 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { PrismaModule } from './infrastructure/database/prisma.module.js';
 
 @Module({
-  imports: [PrismaModule, MerchantModule, CustomerModule, AuthModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    MerchantModule,
+    CustomerModule,
+    MerchantProviderModule,
+    PaymentModule,
+    LedgerModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

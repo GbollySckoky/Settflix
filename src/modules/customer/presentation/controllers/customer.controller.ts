@@ -1,36 +1,17 @@
 import {
-  Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   ParseUUIDPipe,
-  Patch,
-  Post,
   Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import {
-  ApiBearerAuth,
-  ApiNoContentResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiPage } from '../../../../common/presentation/decorator/api-page.decorator.js';
-import { CreateCustomerUseCase } from '../../application/use-case/create-customer.js';
 import { GetCustomerUseCase } from '../../application/use-case/get-customer.js';
-import { UpdateCustomerUseCase } from '../../application/use-case/update-customer.js';
-import { DeleteCustomerUseCase } from '../../application/use-case/delete-customer.js';
-import {
-  CustomerDto,
-  CustomerEmailDto,
-  CustomerFiltersDto,
-  UpdateCustomerDto,
-} from '../dto/customer.dto.js';
+import { CustomerEmailDto, CustomerFiltersDto } from '../dto/customer.dto.js';
 
 type AuthRequest = { user: { userId: string } };
 
@@ -39,22 +20,7 @@ type AuthRequest = { user: { userId: string } };
 @UseGuards(AuthGuard('jwt'))
 @Controller('merchants/:merchantId/customers')
 export class CustomerController {
-  constructor(
-    private readonly createCustomer: CreateCustomerUseCase,
-    private readonly getCustomer: GetCustomerUseCase,
-    private readonly updateCustomer: UpdateCustomerUseCase,
-    private readonly deleteCustomer: DeleteCustomerUseCase,
-  ) {}
-
-  @Post()
-  @ApiOperation({ summary: 'Create a customer as an owner or admin' })
-  create(
-    @Req() req: AuthRequest,
-    @Param('merchantId', ParseUUIDPipe) merchantId: string,
-    @Body() dto: CustomerDto,
-  ) {
-    return this.createCustomer.execute(req.user.userId, merchantId, dto);
-  }
+  constructor(private readonly getCustomer: GetCustomerUseCase) {}
 
   @Get()
   @ApiOperation({ summary: 'List and search customers for this merchant' })
@@ -103,34 +69,5 @@ export class CustomerController {
     @Param('customerId', ParseUUIDPipe) id: string,
   ) {
     return this.getCustomer.execute(req.user.userId, { merchantId, id });
-  }
-
-  @Patch(':customerId')
-  @ApiOperation({ summary: 'Edit customer details as an owner or admin' })
-  update(
-    @Req() req: AuthRequest,
-    @Param('merchantId', ParseUUIDPipe) merchantId: string,
-    @Param('customerId', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCustomerDto,
-  ) {
-    return this.updateCustomer.execute(
-      req.user.userId,
-      { merchantId, id },
-      dto,
-    );
-  }
-
-  @Delete(':customerId')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiNoContentResponse({ description: 'Customer deleted' })
-  @ApiOperation({
-    summary: 'Delete a customer without payment history as the merchant owner',
-  })
-  remove(
-    @Req() req: AuthRequest,
-    @Param('merchantId', ParseUUIDPipe) merchantId: string,
-    @Param('customerId', ParseUUIDPipe) id: string,
-  ) {
-    return this.deleteCustomer.execute(req.user.userId, { merchantId, id });
   }
 }

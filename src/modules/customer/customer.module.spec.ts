@@ -104,50 +104,22 @@ it('enforces merchant access, validates input and delegates customer routes', as
       .get(path + '/' + id)
       .set('Authorization', auth)
       .expect(404);
-    await api.post(path).set('Authorization', auth).send(body).expect(403);
-    getMemberRole.mockResolvedValue(MerchantRole.ADMIN);
-    await api
-      .post(path)
-      .set('Authorization', auth)
-      .send({ ...body, merchantId: id })
-      .expect(400);
-    await api.post(path).set('Authorization', auth).send(body).expect(201);
-    expect(customers.create).toHaveBeenCalledExactlyOnceWith({
-      ...body,
-      merchantId,
-    });
-    await api
-      .patch(path + '/' + id)
-      .set('Authorization', auth)
-      .send({})
-      .expect(400);
-    await api
-      .patch(path + '/' + id)
-      .set('Authorization', auth)
-      .send({ email: null })
-      .expect(400);
-    await api
-      .patch(path + '/' + id)
-      .set('Authorization', auth)
-      .send({ phone: '123' })
-      .expect(200);
-    expect(customers.updateCustomer).toHaveBeenCalledWith(
-      { merchantId, id },
-      expect.objectContaining({ phone: '123' }),
-    );
-    await api
-      .delete(path + '/' + id)
-      .set('Authorization', auth)
-      .expect(403);
-    getMemberRole.mockResolvedValue(MerchantRole.OWNER);
-    await api
-      .delete(path + '/' + id)
-      .set('Authorization', auth)
-      .expect(204);
-    expect(customers.deleteCustomer).toHaveBeenCalledExactlyOnceWith({
-      merchantId,
-      id,
-    });
+    for (const role of [MerchantRole.ADMIN, MerchantRole.OWNER]) {
+      getMemberRole.mockResolvedValue(role);
+      await api.post(path).set('Authorization', auth).send(body).expect(404);
+      await api
+        .patch(path + '/' + id)
+        .set('Authorization', auth)
+        .send(body)
+        .expect(404);
+      await api
+        .delete(path + '/' + id)
+        .set('Authorization', auth)
+        .expect(404);
+    }
+    expect(customers.create).not.toHaveBeenCalled();
+    expect(customers.updateCustomer).not.toHaveBeenCalled();
+    expect(customers.deleteCustomer).not.toHaveBeenCalled();
   } finally {
     await app.close();
   }

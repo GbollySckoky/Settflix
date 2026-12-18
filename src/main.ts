@@ -15,7 +15,15 @@ async function bootstrap() {
   app.useGlobalPipes(new CustomValidationPipe());
   app.useGlobalInterceptors(new ResponseInterceptor());
 
-  SwaggerModule.setup('api/v1/docs', app, () => createApiDocument(app));
+  const document = createApiDocument(app);
+  SwaggerModule.setup('api/v1/docs', app, document, {
+    customSiteTitle: 'Settlix API',
+    swaggerOptions: {
+      filter: true,
+      docExpansion: 'list',
+      displayRequestDuration: true,
+    },
+  });
 
   await app.listen(process.env.PORT ?? 3000);
 }

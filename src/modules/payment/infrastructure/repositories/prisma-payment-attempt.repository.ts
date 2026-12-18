@@ -12,6 +12,7 @@ import {
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
 import type { Models } from '../../../../infrastructure/prisma/contract.js';
 import type {
+  GatewayUpdate,
   CreatePaymentAttempt,
   GetPaymentAttempt,
   UpdatePaymentAttempt,
@@ -21,7 +22,7 @@ import type { PaymentGateway } from '../../domain/enum/payment-gateway.js';
 import type { PaymentMethod } from '../../domain/enum/payment-method.js';
 import { PaymentAttemptRepository } from '../../domain/repository/payment-attempt.repository.js';
 
-type Row = Omit<Models.public_PaymentAttempt, 'payment'>;
+type Row = Omit<Models.public_PaymentAttempt, 'payment' | 'merchantProvider'>;
 
 // An unknown gateway outcome must be resolved before another charge.
 const unresolved = [
@@ -78,6 +79,17 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
         (payment.expiresAt && payment.expiresAt.getTime() <= Date.now())
       )
         throw new ConflictException('Payment is closed');
+      if (data.merchantProviderId) {
+        const provider = await tx.orm.public.MerchantProvider.where({
+          id: data.merchantProviderId,
+          merchantId,
+          provider: paymentGateway,
+          isActive: true,
+          isVerified: true,
+        }).first();
+        if (!provider || payment.paymentGateway !== paymentGateway)
+          throw new ConflictException('Provider unavailable for payment');
+      }
       const attempts = PaymentAttempt.where({ paymentId });
       const blocking = await attempts
         .where((a) =>
@@ -102,6 +114,9 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
           paymentGateway,
           reference,
           paymentMethod: paymentMethod ?? null,
+          ...(data.merchantProviderId && {
+            merchantProviderId: data.merchantProviderId,
+          }),
         }),
       );
     });
@@ -222,6 +237,49 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
         completedAt: unresolved.includes(status)
           ? null
           : (completedAt ?? new Date()),
+      });
+    });
+  }
+
+  // Lock in the same order as attempt creation. Never hold locks during gateway HTTP calls.
+  async recordGatewayResult(merchantId: string, result: GatewayUpdate) {
+    await this.prisma.db.transaction(async (tx) => {
+      const { Payment, PaymentAttempt } = tx.orm.public;
+      const payment = Payment.where({ merchantId, id: result.paymentId });
+      const current = await payment.forUpdate().first();
+      if (!current) throw new NotFoundException('Payment not found');
+      const attempt = PaymentAttempt.where({
+        paymentId: result.paymentId,
+        id: result.attemptId,
+      });
+      const row = await attempt.forUpdate().first();
+      if (!row) throw new NotFoundException('Attempt not found');
+      if (
+        current.status === result.status &&
+        row.status === result.status &&
+        result.status !== 'pending'
+      )
+        return;
+      if (
+        !['created', 'pending', 'processing'].includes(current.status) ||
+        !unresolved.includes(row.status as Status)
+      )
+        throw new ConflictException('Payment already resolved');
+      const latest = await PaymentAttempt.where({ paymentId: result.paymentId })
+        .orderBy((a) => a.attemptNumber.desc())
+        .first();
+      if (latest?.id !== row.id)
+        throw new ConflictException('Stale payment attempt');
+      const now = new Date();
+      await attempt.update({
+        status: result.status,
+        providerReference: result.providerReference,
+        checkoutUrl: result.status === 'pending' ? result.checkoutUrl : null,
+        completedAt: result.status === 'pending' ? null : now,
+      });
+      await payment.update({
+        status: result.status,
+        ...(result.status === 'success' && { paidAt: now }),
       });
     });
   }

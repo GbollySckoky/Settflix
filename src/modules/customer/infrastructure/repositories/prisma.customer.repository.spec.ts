@@ -44,7 +44,7 @@ function setup() {
   };
 }
 
-it('normalizes email and returns only the contracted creation fields', async () => {
+it('normalizes email and returns the created customer including its ID', async () => {
   const { repo, Customer } = setup();
   Customer.create.mockResolvedValue({
     ...data,
@@ -52,6 +52,8 @@ it('normalizes email and returns only the contracted creation fields', async () 
     email: 'sam@example.com',
   });
   expect(await repo.create(data)).toEqual({
+    ...data,
+    id: 'c1',
     email: 'sam@example.com',
     firstName: 'Sam',
   });

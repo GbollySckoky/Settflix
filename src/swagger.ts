@@ -8,13 +8,34 @@ import { PaymentDto } from './modules/payment/presentation/dto/payment.dto.js';
 
 export function createApiDocument(app: INestApplication) {
   const config = new DocumentBuilder()
-    .setTitle('Settflix API')
+    .setTitle('Settlix API')
     .setDescription(
-      'Account verification, merchant management, customers and team invitations.',
+      [
+        'Payment Orchestration & Reconciliation Engine',
+        '### Try guest checkout',
+        '1. Use **Authorize** with a merchant owner or admin access token. Create a checkout session with the order details.',
+        '2. Copy `data.checkoutToken` into the **initialize** request body along with the guest’s customer details and choose a gateway and payment method. Guests do not need an account.',
+        '3. Open `data.checkoutUrl` to pay. Use **verify** to query the provider or **status** to read the last saved result.',
+        'Use test credentials when exploring checkout. Initialization contacts the configured gateway.',
+      ].join('\n\n'),
     )
     .setVersion('1.0')
-    .addTag('Customers', 'Manage customers within a merchant account.')
-    .addBearerAuth()
+    .addTag('Auth', 'Authentication and account management')
+    .addTag('Merchants', 'Merchant management')
+    .addTag('Customers', 'Read-only customer records from guest checkout')
+    .addTag('Merchant providers', 'Payment gateway management')
+    .addTag(
+      'Payments',
+      'Guest checkout, gateway verification and merchant transaction history',
+    )
+    .addTag('Ledger', 'Financial ledger management')
+    .addBearerAuth({
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'JWT',
+      description:
+        'Paste the user access token without the Bearer prefix. Guest checkout tokens go in the request body.',
+    })
     .build();
   return SwaggerModule.createDocument(app, config, {
     extraModels: [PaymentDto, CustomerEmailDto, CustomerFiltersDto],

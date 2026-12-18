@@ -55,7 +55,7 @@ export class PrismaCustomerRepository extends CustomerRepository {
         lastName,
         phone,
       });
-      return { email: customer.email, firstName: customer.firstName };
+      return customer;
     } catch (error) {
       handleWriteError(error);
     }
