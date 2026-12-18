@@ -12,7 +12,16 @@ function setup() {
     update: vi.fn(),
   };
   const repo = new PrismaMerchantProviderRepository({
-    db: { orm: { public: { MerchantProvider: model } } },
+    db: {
+      orm: { public: { MerchantProvider: model } },
+      transaction: vi.fn(async (fn) =>
+        fn({
+          orm: {
+            public: { MerchantProvider: model, AuditLog: { create: vi.fn() } },
+          },
+        }),
+      ),
+    },
   } as unknown as PrismaService);
   return { model, repo };
 }

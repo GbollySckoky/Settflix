@@ -24,11 +24,24 @@ function setup() {
   const User = query();
   const MerchantInvitation = query();
   const orm = {
-    public: { User, Merchant, MerchantMember, MerchantInvitation },
+    public: {
+      AuditLog: { create: vi.fn() },
+      User,
+      Merchant,
+      MerchantMember,
+      MerchantInvitation,
+    },
   };
   const prisma = { db: { orm, transaction: vi.fn(async (fn) => fn({ orm })) } };
   const repo = new PrismaMerchantRepository(prisma as unknown as PrismaService);
-  return { repo, Merchant, MerchantMember, User, MerchantInvitation };
+  return {
+    repo,
+    Merchant,
+    MerchantMember,
+    User,
+    MerchantInvitation,
+    audit: orm.public.AuditLog.create,
+  };
 }
 
 it('uses a regular name filter and returns null for missing records', async () => {
@@ -235,4 +248,32 @@ it('pages members inside a single merchant', async () => {
   expect(MerchantMember.offset).toHaveBeenCalledWith(10);
   expect(MerchantMember.limit).toHaveBeenCalledWith(5);
   expect(result.pagination.totalPages).toBe(0);
+});
+
+it('writes the authenticated creator and merchant ID within the creation transaction', async () => {
+  const { repo, Merchant, User, audit } = setup();
+  User.first.mockResolvedValue({
+    id: 'owner',
+    emailVerified: true,
+    firstMerchantEligible: true,
+  });
+  Merchant.create.mockResolvedValue({ id: 'm', businessName: 'Store' });
+  const input = {
+    createdById: 'owner',
+    businessName: 'Store',
+    website: 'https://example.com',
+    country: 'NG',
+  };
+  await repo.createMerchant(input);
+  expect(audit).toHaveBeenCalledExactlyOnceWith({
+    action: 'merchant.created',
+    actorType: 'user',
+    actorId: 'owner',
+    merchantId: 'm',
+    resourceId: 'm',
+    previous: null,
+    current: null,
+  });
+  audit.mockRejectedValueOnce(new Error('audit unavailable'));
+  await expect(repo.createMerchant(input)).rejects.toThrow('audit unavailable');
 });

@@ -43,6 +43,7 @@ function setup() {
   Settlement.update.mockImplementation((x) => x);
   const orm = {
     public: {
+      AuditLog: { create: vi.fn() },
       Refund: table(),
       Payment,
       PaymentAttempt,
@@ -116,13 +117,15 @@ it('rejects missing, mixed, failed and duplicate payments and oversized fees', a
 it('flags short receipts and prevents overwriting prior reports', async () => {
   const { repo, Settlement } = setup();
   const report = (amount: string) => repo.report('m', 'actor', 'batch', amount);
-  expect(await report('9.99')).toMatchObject({ status: 'reported_received' });
-  expect(await report('9.90')).toMatchObject({ status: 'discrepancy' });
+  expect((await report('9.99')).batch).toMatchObject({
+    status: 'reported_received',
+  });
+  expect((await report('9.90')).batch).toMatchObject({ status: 'discrepancy' });
   Settlement.first.mockResolvedValue({
     status: 'discrepancy',
     receivedAmount: '9.90',
   });
-  await report('9.9');
+  expect((await report('9.9')).changed).toBe(false);
   await expect(report('9.99')).rejects.toThrow('already recorded');
   expect(Settlement.update).toHaveBeenCalledTimes(2);
 });

@@ -37,7 +37,14 @@ it('scopes ledger and gateway access to the authenticated merchant membership', 
     limit: vi.fn().mockReturnThis(),
     all: vi.fn().mockResolvedValue([{ amount: '12.30' }]),
   };
-  const orm = { public: { MerchantProvider, LedgerAccount, LedgerEntry } };
+  const orm = {
+    public: {
+      AuditLog: { create: vi.fn() },
+      MerchantProvider,
+      LedgerAccount,
+      LedgerEntry,
+    },
+  };
   const db = { orm, transaction: vi.fn(async (callback) => callback({ orm })) };
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ConfigService)

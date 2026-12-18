@@ -44,7 +44,7 @@ export abstract class RefundRepository {
     merchantId: string,
     id: string,
     update: RefundUpdate,
-  ): Promise<Refund>;
+  ): Promise<{ refund: Refund; changed: boolean }>;
 }
 
 export function checkBalance(

@@ -1,3 +1,4 @@
+import { appendAudit } from '../../../audit-log/infrastructure/append-audit.js';
 import { isUniqueViolation } from '../../../../infrastructure/database/unique-violation.js';
 import type { PaymentMetadata } from '../../domain/interface/payment.interface.js';
 import { Page, pageBounds } from '../../../../common/pagination.js';
@@ -82,7 +83,7 @@ export class PrismaPaymentRepository extends PaymentRepository {
 
   async initialize(input: InitializePayment) {
     const { paymentMethod, ...data } = input;
-    const { Customer, Payment } = this.prisma.db.orm.public;
+    const { Customer } = this.prisma.db.orm.public;
     const customer = await Customer.where({
       id: data.customerId,
       merchantId: data.merchantId,
@@ -94,11 +95,20 @@ export class PrismaPaymentRepository extends PaymentRepository {
         'Customer does not belong to this merchant',
       );
     try {
-      const row = await Payment.create({
-        ...data,
-        PaymentMethod: paymentMethod,
+      return await this.prisma.db.transaction(async (tx) => {
+        const row = await tx.orm.public.Payment.create({
+          ...data,
+          PaymentMethod: paymentMethod,
+        });
+        await appendAudit(tx, {
+          merchantId: data.merchantId,
+          actorType: 'guest',
+          action: 'payment.created',
+          resourceId: row.id,
+          current: 'created',
+        });
+        return paymentRecord(row);
       });
-      return paymentRecord(row);
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       // A concurrent request may have inserted the same key after the initial lookup.
@@ -228,6 +238,14 @@ export class PrismaPaymentRepository extends PaymentRepository {
           ? { status: data.status, paidAt: data.paidAt }
           : { status },
       );
+      await appendAudit(tx, {
+        merchantId,
+        actorType: 'system',
+        action: 'payment.status',
+        resourceId: id,
+        previous: current.status,
+        current: status,
+      });
     });
   }
 }

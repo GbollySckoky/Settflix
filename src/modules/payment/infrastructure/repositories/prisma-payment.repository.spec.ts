@@ -94,7 +94,12 @@ it('checks customer ownership before creating a payment and maps the Prisma meth
   };
   const Payment = { create: vi.fn(async (data) => ({ ...data, id: 'p1' })) };
   const repo = new PrismaPaymentRepository({
-    db: { orm: { public: { Customer, Payment } } },
+    db: {
+      orm: { public: { Customer, Payment } },
+      transaction: vi.fn(async (fn) =>
+        fn({ orm: { public: { Payment, AuditLog: { create: vi.fn() } } } }),
+      ),
+    },
   } as unknown as PrismaService);
   const data = {
     ...input,
@@ -129,7 +134,7 @@ function setupPayment() {
     limit: vi.fn().mockReturnThis(),
     all: vi.fn().mockResolvedValue([]),
   };
-  const orm = { public: { Payment } };
+  const orm = { public: { AuditLog: { create: vi.fn() }, Payment } };
   const db = { orm, transaction: vi.fn(async (callback) => callback({ orm })) };
   const repo = new PrismaPaymentRepository({ db } as unknown as PrismaService);
   return { Payment, repo };

@@ -11,6 +11,7 @@ export abstract class LedgerRepository {
   abstract createAccount(
     merchantId: string,
     data: CreateAccount,
+    userId: string,
   ): Promise<LedgerAccount>;
   abstract accounts(
     merchantId: string,

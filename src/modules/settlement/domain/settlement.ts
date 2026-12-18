@@ -37,7 +37,7 @@ export abstract class SettlementRepository {
     userId: string,
     id: string,
     amount: string,
-  ): Promise<Settlement>;
+  ): Promise<{ batch: Settlement; changed: boolean }>;
   abstract list(
     merchantId: string,
     filters: Pagination,

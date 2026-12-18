@@ -1,3 +1,4 @@
+import { TransactionMail } from '../../infrastructure/mail/transaction-mail.js';
 import { BadGatewayException } from '@nestjs/common';
 import { GatewayResolver } from '../gateway/application/gateway-resolver.service.js';
 import { PaymentAttemptRepository } from './domain/repository/payment-attempt.repository.js';
@@ -53,7 +54,15 @@ it('authorizes guest payment initialization and handles retries including concur
     first: vi.fn(),
     create: vi.fn().mockResolvedValue(row),
   };
-  const db = { orm: { public: { MerchantProvider, Customer, Payment } } };
+  const orm = {
+    public: {
+      MerchantProvider,
+      Customer,
+      Payment,
+      AuditLog: { create: vi.fn() },
+    },
+  };
+  const db = { orm, transaction: vi.fn(async (fn) => fn({ orm })) };
   const attempt = {
     reference: 'attempt-ref',
     id: 'a',
@@ -70,7 +79,7 @@ it('authorizes guest payment initialization and handles retries including concur
       .fn()
       .mockResolvedValueOnce(null)
       .mockResolvedValue(attempt),
-    recordGatewayResult: vi.fn(),
+    recordGatewayResult: vi.fn().mockResolvedValue(true),
   };
   const gateway = {
     validate: vi.fn(),
@@ -81,6 +90,7 @@ it('authorizes guest payment initialization and handles retries including concur
     verify: vi.fn(),
   };
   const key = 'test-only';
+  const notify = vi.fn();
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(GatewayResolver)
     .useValue({ resolve: () => gateway })
@@ -88,6 +98,8 @@ it('authorizes guest payment initialization and handles retries including concur
     .useValue(attempts)
     .overrideProvider(ConfigService)
     .useValue(new ConfigService({ JWT_SECRET_KEY: key }))
+    .overrideProvider(TransactionMail)
+    .useValue({ notify })
     .overrideProvider(MailService)
     .useValue({})
     .overrideProvider(PrismaService)
@@ -242,6 +254,7 @@ it('authorizes guest payment initialization and handles retries including concur
     }
     gateway.verify.mockResolvedValueOnce({ status: 'pending' });
     await verify().expect(200);
+    expect(notify).not.toHaveBeenCalled();
     expect(attempts.recordGatewayResult).toHaveBeenCalledTimes(1);
     gateway.verify.mockResolvedValueOnce(success);
     await verify().expect(200);
@@ -251,6 +264,16 @@ it('authorizes guest payment initialization and handles retries including concur
       status: 'success',
       providerReference: 'remote',
     });
+    expect(notify).toHaveBeenCalledExactlyOnceWith({
+      kind: 'payment-email',
+      merchantId,
+      id: 'a',
+      status: 'success',
+    });
+    attempts.recordGatewayResult.mockResolvedValueOnce(false);
+    gateway.verify.mockResolvedValueOnce(success);
+    await verify().expect(200);
+    expect(notify).toHaveBeenCalledTimes(1);
     expect(getMemberRole).not.toHaveBeenCalled();
     expect(Payment.create).toHaveBeenCalledWith({
       ...order,

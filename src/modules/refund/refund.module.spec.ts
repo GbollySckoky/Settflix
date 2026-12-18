@@ -1,3 +1,4 @@
+import { TransactionMail } from '../../infrastructure/mail/transaction-mail.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -49,7 +50,15 @@ it('restricts refund writes, locks the payment and never resubmits a reserved ke
     PaymentAttempt = model(),
     Refund = model(),
     SettlementItem = model();
-  const orm = { public: { Payment, PaymentAttempt, Refund, SettlementItem } };
+  const orm = {
+    public: {
+      AuditLog: { create: vi.fn() },
+      Payment,
+      PaymentAttempt,
+      Refund,
+      SettlementItem,
+    },
+  };
   const db = { transaction: vi.fn(async (callback) => callback({ orm })), orm };
   const body = {
     paymentId,
@@ -88,9 +97,12 @@ it('restricts refund writes, locks the payment and never resubmits a reserved ke
       .fn()
       .mockResolvedValue({ providerRefundId: 'remote', status: 'processed' }),
   };
+  const notify = vi.fn();
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ConfigService)
     .useValue(new ConfigService({ JWT_SECRET_KEY: key }))
+    .overrideProvider(TransactionMail)
+    .useValue({ notify })
     .overrideProvider(MailService)
     .useValue({})
     .overrideProvider(PrismaService)
@@ -136,6 +148,7 @@ it('restricts refund writes, locks the payment and never resubmits a reserved ke
     await post().expect(202);
     await post({ amount: '1' }).expect(409);
     expect(adapter.refund).toHaveBeenCalledTimes(1);
+    expect(notify).not.toHaveBeenCalled();
     const refreshed = await api
       .post(path + '/' + id + '/refresh')
       .set('Authorization', auth)
@@ -145,6 +158,12 @@ it('restricts refund writes, locks the payment and never resubmits a reserved ke
     Refund.first.mockResolvedValueOnce(null).mockResolvedValueOnce(row);
     const timeout = await post({ idempotencyKey: 'key2' }).expect(202);
     expect(timeout.body.data.status).toBe('unknown');
+    expect(notify).toHaveBeenCalledExactlyOnceWith({
+      kind: 'refund-email',
+      merchantId,
+      id,
+      status: 'processed',
+    });
   } finally {
     await app.close();
   }

@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'74c7551aa717e6a9a82312041e85a819b84f731e28ca39ac64cc8032308a3ff9'>;
+  StorageHashBase<'f8d64d4f1e5c6d6c5181fa1f4ec4ed905fd03a38d4e7988c129da16199d7bfaf'>;
 export type ExecutionHash =
-  ExecutionHashBase<'9df1cc56742841480c17bc598eeeb7a362f197200b8a1350614d808a961002c2'>;
+  ExecutionHashBase<'9024de36758540ad9e35a83c4d6a3adb715247ae4c1098e9d8f5c8f6f68bac3f'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -728,6 +728,19 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_AuditLog = {
+    action: FieldOutputTypes['public']['AuditLog']['action'];
+    actorId: FieldOutputTypes['public']['AuditLog']['actorId'];
+    actorType: FieldOutputTypes['public']['AuditLog']['actorType'];
+    createdAt: FieldOutputTypes['public']['AuditLog']['createdAt'];
+    current: FieldOutputTypes['public']['AuditLog']['current'];
+    id: FieldOutputTypes['public']['AuditLog']['id'];
+    merchantId: FieldOutputTypes['public']['AuditLog']['merchantId'];
+    previous: FieldOutputTypes['public']['AuditLog']['previous'];
+    resourceId: FieldOutputTypes['public']['AuditLog']['resourceId'];
+    merchant: public_Merchant;
+    readonly [RelationKeys]?: 'merchant';
+  };
   export type public_Customer = {
     createdAt: FieldOutputTypes['public']['Customer']['createdAt'];
     email: FieldOutputTypes['public']['Customer']['email'];
@@ -794,6 +807,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['Merchant']['id'];
     updatedAt: FieldOutputTypes['public']['Merchant']['updatedAt'];
     website: FieldOutputTypes['public']['Merchant']['website'];
+    auditLogs: public_AuditLog[];
     createdBy: public_User;
     customers: public_Customer[];
     invitations: public_MerchantInvitation[];
@@ -803,6 +817,7 @@ export namespace Models {
     providers: public_MerchantProvider[];
     settlements: public_Settlement[];
     readonly [RelationKeys]?:
+      | 'auditLogs'
       | 'createdBy'
       | 'customers'
       | 'invitations'
@@ -1001,6 +1016,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    AuditLog: Models.public_AuditLog;
     Customer: Models.public_Customer;
     JournalEntry: Models.public_JournalEntry;
     LedgerAccount: Models.public_LedgerAccount;
@@ -1037,6 +1053,114 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly AuditLog: {
+              columns: {
+                readonly action: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly actorId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly actorType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly current: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly merchantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly previous: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly resourceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'AuditLog_merchantId_action_idx_a19eac91';
+                  readonly prefix: 'AuditLog_merchantId_action_idx';
+                  readonly columns: readonly ['merchantId', 'action'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuditLog_merchantId_actorId_idx_f0aae096';
+                  readonly prefix: 'AuditLog_merchantId_actorId_idx';
+                  readonly columns: readonly ['merchantId', 'actorId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuditLog_merchantId_createdAt_id_idx_edbfdbfb';
+                  readonly prefix: 'AuditLog_merchantId_createdAt_id_idx';
+                  readonly columns: readonly ['merchantId', 'createdAt', 'id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuditLog_merchantId_idx_ee13c67b';
+                  readonly prefix: 'AuditLog_merchantId_idx';
+                  readonly columns: readonly ['merchantId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuditLog_merchantId_resourceId_idx_8b881d23';
+                  readonly prefix: 'AuditLog_merchantId_resourceId_idx';
+                  readonly columns: readonly ['merchantId', 'resourceId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AuditLog';
+                    readonly columns: readonly ['merchantId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Merchant';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Customer: {
               columns: {
                 readonly createdAt: {
@@ -2929,6 +3053,7 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly AuditLog: { readonly namespace: 'public' & NamespaceId; readonly model: 'AuditLog' };
     readonly Customer: { readonly namespace: 'public' & NamespaceId; readonly model: 'Customer' };
     readonly JournalEntry: {
       readonly namespace: 'public' & NamespaceId;
@@ -2979,6 +3104,79 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly AuditLog: {
+            readonly fields: {
+              readonly action: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly actorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly actorType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly current: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly merchantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly previous: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly resourceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly merchant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Merchant';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'AuditLog';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly action: { readonly column: 'action' };
+                readonly actorId: { readonly column: 'actorId' };
+                readonly actorType: { readonly column: 'actorType' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly current: { readonly column: 'current' };
+                readonly id: { readonly column: 'id' };
+                readonly merchantId: { readonly column: 'merchantId' };
+                readonly previous: { readonly column: 'previous' };
+                readonly resourceId: { readonly column: 'resourceId' };
+              };
+            };
+          };
           readonly Customer: {
             readonly fields: {
               readonly createdAt: {
@@ -3392,6 +3590,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly auditLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AuditLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['merchantId'];
+                };
+              };
               readonly createdBy: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -4933,6 +5142,14 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'AuditLog';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {

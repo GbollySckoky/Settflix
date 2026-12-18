@@ -116,6 +116,7 @@ model Merchant {
 
   members     MerchantMember[]
   invitations MerchantInvitation[]
+  auditLogs AuditLog[]
   settlements Settlement[]
   customers   Customer[]
   payments    Payment[]
@@ -461,4 +462,22 @@ model Refund {
   @@unique([gateway, providerRefundId])
   @@index([merchantId, paymentId])
   @@index([merchantId, createdAt])
+}
+
+model AuditLog {
+  id          String @id @onCreate(uuid())
+  merchantId  String
+  actorType   String
+  actorId     String?
+  action      String
+  resourceId  String
+  previous    String?
+  current     String?
+  createdAt   DateTime @default(now())
+  merchant    Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@index([merchantId, createdAt, id])
+  @@index([merchantId, resourceId])
+  @@index([merchantId, actorId])
+  @@index([merchantId, action])
 }

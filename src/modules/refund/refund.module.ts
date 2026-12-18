@@ -1,3 +1,4 @@
+import { configuredMailModule } from '../../infrastructure/mail/mail.module.js';
 import { Module } from '@nestjs/common';
 import { PaymentModule } from '../payment/payment.module.js';
 import { MerchantModule } from '../merchant/merchant.module.js';
@@ -8,7 +9,13 @@ import { RefundRepository } from './domain/refund.repository.js';
 import { PrismaRefundRepository } from './infrastructure/prisma-refund.repository.js';
 import { RefundController } from './presentation/refund.controller.js';
 @Module({
-  imports: [PrismaModule, PaymentModule, MerchantModule, GatewayModule],
+  imports: [
+    configuredMailModule,
+    PrismaModule,
+    PaymentModule,
+    MerchantModule,
+    GatewayModule,
+  ],
   controllers: [RefundController],
   providers: [
     RefundService,

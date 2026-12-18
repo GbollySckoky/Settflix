@@ -24,7 +24,7 @@ export class LedgerService {
   }
   async createAccount(userId: string, merchantId: string, data: CreateAccount) {
     await this.check(userId, merchantId, true);
-    return this.ledger.createAccount(merchantId, data);
+    return this.ledger.createAccount(merchantId, data, userId);
   }
   async accounts(userId: string, merchantId: string, filters: Pagination) {
     await this.check(userId, merchantId);

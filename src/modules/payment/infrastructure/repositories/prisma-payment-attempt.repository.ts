@@ -1,3 +1,4 @@
+import { appendAudit } from '../../../audit-log/infrastructure/append-audit.js';
 import {
   BadRequestException,
   ConflictException,
@@ -125,19 +126,33 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
           paymentGateway,
           status: 'pending',
         });
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'guest',
+          action: 'payment.status',
+          resourceId: paymentId,
+          previous: payment.status,
+          current: 'pending',
+        });
       }
-      return details(
-        await PaymentAttempt.create({
-          paymentId,
-          attemptNumber,
-          paymentGateway,
-          reference,
-          paymentMethod: paymentMethod ?? null,
-          ...(data.merchantProviderId && {
-            merchantProviderId: data.merchantProviderId,
-          }),
+      const created = await PaymentAttempt.create({
+        paymentId,
+        attemptNumber,
+        paymentGateway,
+        reference,
+        paymentMethod: paymentMethod ?? null,
+        ...(data.merchantProviderId && {
+          merchantProviderId: data.merchantProviderId,
         }),
-      );
+      });
+      await appendAudit(tx, {
+        merchantId,
+        actorType: 'guest',
+        action: 'payment.attempt_created',
+        resourceId: paymentId,
+        current: paymentGateway,
+      });
+      return details(created);
     });
   }
 
@@ -282,7 +297,7 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
 
   // Lock in the same order as attempt creation. Never hold locks during gateway HTTP calls.
   async recordGatewayResult(merchantId: string, result: GatewayUpdate) {
-    await this.prisma.db.transaction(async (tx) => {
+    return this.prisma.db.transaction(async (tx) => {
       const { Payment, PaymentAttempt } = tx.orm.public;
       const payment = Payment.where({ merchantId, id: result.paymentId });
       const current = await payment.forUpdate().first();
@@ -298,7 +313,7 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
         row.status === result.status &&
         result.status !== 'pending'
       )
-        return;
+        return false;
       if (
         !['created', 'pending', 'processing'].includes(current.status) ||
         !unresolved.includes(row.status as Status)
@@ -320,6 +335,16 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
         status: result.status,
         ...(result.status === 'success' && { paidAt: now }),
       });
+      if (current.status !== result.status)
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'gateway',
+          action: 'payment.status',
+          resourceId: result.paymentId,
+          previous: current.status,
+          current: result.status,
+        });
+      return true;
     });
   }
 }
