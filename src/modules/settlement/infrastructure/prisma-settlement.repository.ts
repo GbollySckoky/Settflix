@@ -43,6 +43,16 @@ export class PrismaSettlementRepository extends SettlementRepository {
         const first = payments[0];
         if (!first || payments.length !== input.paymentIds.length)
           throw new NotFoundException('Payment not found');
+        const refund = await tx.orm.public.Refund.where({ merchantId })
+          .where((r) => r.paymentId.in(input.paymentIds))
+          .where((r) =>
+            r.status.in(['submitting', 'pending', 'processed', 'unknown']),
+          )
+          .first();
+        if (refund)
+          throw new ConflictException(
+            'Refunded payments require a settlement adjustment',
+          );
         for (const payment of payments) {
           if (
             payment.status !== 'success' ||

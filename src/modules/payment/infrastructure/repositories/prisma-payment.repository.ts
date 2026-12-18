@@ -30,6 +30,7 @@ type PaymentRow = Omit<
   | 'paymentAttempts'
   | 'reconciliations'
   | 'settlementItems'
+  | 'refunds'
 >;
 
 function transaction(row: PaymentRow): GetTransaction {

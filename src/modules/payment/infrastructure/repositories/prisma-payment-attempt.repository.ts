@@ -87,7 +87,11 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
           isActive: true,
           isVerified: true,
         }).first();
-        if (!provider || payment.paymentGateway !== paymentGateway)
+        if (
+          !provider ||
+          (payment.status !== 'failed' &&
+            payment.paymentGateway !== paymentGateway)
+        )
           throw new ConflictException('Provider unavailable for payment');
       }
       const attempts = PaymentAttempt.where({ paymentId });
@@ -103,10 +107,25 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
         );
       const latest = await attempts
         .orderBy((a) => a.attemptNumber.desc())
-        .select('attemptNumber')
+        .select('attemptNumber', 'status')
         .first();
       if (attemptNumber !== (latest?.attemptNumber ?? 0) + 1)
         throw new ConflictException('Expected the next payment attempt number');
+      if (payment.status === 'failed') {
+        if (
+          !latest ||
+          latest.status !== 'failed' ||
+          !data.merchantProviderId ||
+          (await PaymentAttempt.where({ paymentId, paymentGateway }).first())
+        )
+          throw new ConflictException(
+            'Retry requires an unused gateway and confirmed failure',
+          );
+        await Payment.where({ id: paymentId, merchantId }).update({
+          paymentGateway,
+          status: 'pending',
+        });
+      }
       return details(
         await PaymentAttempt.create({
           paymentId,

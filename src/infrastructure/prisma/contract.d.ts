@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'6780d6531db4799b27feda160be8aa14435131b35a03d4ff3ef42fa6e88d1314'>;
+  StorageHashBase<'74c7551aa717e6a9a82312041e85a819b84f731e28ca39ac64cc8032308a3ff9'>;
 export type ExecutionHash =
-  ExecutionHashBase<'7b9774c11e25af8a3f3f7c6571eb793d36f5a6e4eebca1009be5bb3c80a611d3'>;
+  ExecutionHashBase<'9df1cc56742841480c17bc598eeeb7a362f197200b8a1350614d808a961002c2'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -453,6 +453,20 @@ type FieldTypeOverrides = {
             | 'reversed';
         };
       };
+      readonly Refund: {
+        readonly currency: {
+          readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+          readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        };
+        readonly gateway: {
+          readonly output: 'paystack' | 'flutterwave' | 'monnify';
+          readonly input: 'paystack' | 'flutterwave' | 'monnify';
+        };
+        readonly status: {
+          readonly output: 'submitting' | 'pending' | 'processed' | 'failed' | 'unknown';
+          readonly input: 'submitting' | 'pending' | 'processed' | 'failed' | 'unknown';
+        };
+      };
       readonly Settlement: {
         readonly currency: {
           readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
@@ -668,6 +682,20 @@ type ColumnTypeOverrides = {
           | 'reversed';
       };
     };
+    readonly Refund: {
+      readonly currency: {
+        readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+        readonly input: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
+      };
+      readonly gateway: {
+        readonly output: 'paystack' | 'flutterwave' | 'monnify';
+        readonly input: 'paystack' | 'flutterwave' | 'monnify';
+      };
+      readonly status: {
+        readonly output: 'submitting' | 'pending' | 'processed' | 'failed' | 'unknown';
+        readonly input: 'submitting' | 'pending' | 'processed' | 'failed' | 'unknown';
+      };
+    };
     readonly Settlement: {
       readonly currency: {
         readonly output: 'NGN' | 'USD' | 'GHS' | 'ZAR' | 'KES' | 'XOF';
@@ -850,9 +878,15 @@ export namespace Models {
     merchant: public_Merchant;
     paymentAttempts: public_PaymentAttempt[];
     reconciliations: public_Reconciliation[];
+    refunds: public_Refund[];
     settlementItems: public_SettlementItem[];
     readonly [RelationKeys]?:
-      'customer' | 'merchant' | 'paymentAttempts' | 'reconciliations' | 'settlementItems';
+      | 'customer'
+      | 'merchant'
+      | 'paymentAttempts'
+      | 'reconciliations'
+      | 'refunds'
+      | 'settlementItems';
   };
   export type public_PaymentAttempt = {
     attemptNumber: FieldOutputTypes['public']['PaymentAttempt']['attemptNumber'];
@@ -894,6 +928,25 @@ export namespace Models {
     items: public_SettlementItem[];
     payment: public_Payment;
     readonly [RelationKeys]?: 'items' | 'payment';
+  };
+  export type public_Refund = {
+    amount: FieldOutputTypes['public']['Refund']['amount'];
+    attemptReference: FieldOutputTypes['public']['Refund']['attemptReference'];
+    createdAt: FieldOutputTypes['public']['Refund']['createdAt'];
+    currency: FieldOutputTypes['public']['Refund']['currency'];
+    gateway: FieldOutputTypes['public']['Refund']['gateway'];
+    id: FieldOutputTypes['public']['Refund']['id'];
+    idempotencyKey: FieldOutputTypes['public']['Refund']['idempotencyKey'];
+    merchantId: FieldOutputTypes['public']['Refund']['merchantId'];
+    paymentId: FieldOutputTypes['public']['Refund']['paymentId'];
+    providerRefundId: FieldOutputTypes['public']['Refund']['providerRefundId'];
+    reason: FieldOutputTypes['public']['Refund']['reason'];
+    requestedById: FieldOutputTypes['public']['Refund']['requestedById'];
+    status: FieldOutputTypes['public']['Refund']['status'];
+    transactionReference: FieldOutputTypes['public']['Refund']['transactionReference'];
+    updatedAt: FieldOutputTypes['public']['Refund']['updatedAt'];
+    payment: public_Payment;
+    readonly [RelationKeys]?: 'payment';
   };
   export type public_Settlement = {
     createdAt: FieldOutputTypes['public']['Settlement']['createdAt'];
@@ -959,6 +1012,7 @@ export declare const models: {
     Payment: Models.public_Payment;
     PaymentAttempt: Models.public_PaymentAttempt;
     Reconciliation: Models.public_Reconciliation;
+    Refund: Models.public_Refund;
     Settlement: Models.public_Settlement;
     SettlementItem: Models.public_SettlementItem;
     User: Models.public_User;
@@ -2310,6 +2364,141 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Refund: {
+              columns: {
+                readonly amount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly attemptReference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly currency: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly gateway: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly idempotencyKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly merchantId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly paymentId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly providerRefundId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly requestedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'submitting'>;
+                  };
+                  readonly many: false;
+                };
+                readonly transactionReference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['gateway', 'providerRefundId'] },
+                { readonly columns: readonly ['merchantId', 'idempotencyKey'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'Refund_merchantId_createdAt_idx_f2cf7716';
+                  readonly prefix: 'Refund_merchantId_createdAt_idx';
+                  readonly columns: readonly ['merchantId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Refund_merchantId_paymentId_idx_3cd9d541';
+                  readonly prefix: 'Refund_merchantId_paymentId_idx';
+                  readonly columns: readonly ['merchantId', 'paymentId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Refund';
+                    readonly columns: readonly ['merchantId', 'paymentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['merchantId', 'id'];
+                  };
+                },
+              ];
+            };
             readonly Settlement: {
               columns: {
                 readonly createdAt: {
@@ -2721,6 +2910,10 @@ type ContractBase = Omit<
                 'missing_attempt',
               ];
             };
+            readonly RefundStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['submitting', 'pending', 'processed', 'failed', 'unknown'];
+            };
             readonly SettlementStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['pending', 'reported_received', 'discrepancy'];
@@ -2771,6 +2964,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Reconciliation';
     };
+    readonly Refund: { readonly namespace: 'public' & NamespaceId; readonly model: 'Refund' };
     readonly Settlement: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Settlement';
@@ -3737,6 +3931,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['merchantId', 'paymentId'];
                 };
               };
+              readonly refunds: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Refund';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'id'];
+                  readonly targetFields: readonly ['merchantId', 'paymentId'];
+                };
+              };
               readonly settlementItems: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4018,6 +4223,117 @@ type ContractBase = Omit<
                 readonly paymentId: { readonly column: 'paymentId' };
                 readonly paymentStatus: { readonly column: 'paymentStatus' };
                 readonly reason: { readonly column: 'reason' };
+              };
+            };
+          };
+          readonly Refund: {
+            readonly fields: {
+              readonly amount: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 10; readonly scale: 2 };
+                };
+              };
+              readonly attemptReference: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly currency: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly gateway: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly idempotencyKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly merchantId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paymentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly providerRefundId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestedById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly transactionReference: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly payment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['merchantId', 'paymentId'];
+                  readonly targetFields: readonly ['merchantId', 'id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Refund';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amount: { readonly column: 'amount' };
+                readonly attemptReference: { readonly column: 'attemptReference' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly currency: { readonly column: 'currency' };
+                readonly gateway: { readonly column: 'gateway' };
+                readonly id: { readonly column: 'id' };
+                readonly idempotencyKey: { readonly column: 'idempotencyKey' };
+                readonly merchantId: { readonly column: 'merchantId' };
+                readonly paymentId: { readonly column: 'paymentId' };
+                readonly providerRefundId: { readonly column: 'providerRefundId' };
+                readonly reason: { readonly column: 'reason' };
+                readonly requestedById: { readonly column: 'requestedById' };
+                readonly status: { readonly column: 'status' };
+                readonly transactionReference: { readonly column: 'transactionReference' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -4470,6 +4786,16 @@ type ContractBase = Omit<
               { readonly name: 'missing_attempt'; readonly value: 'missing_attempt' },
             ];
           };
+          readonly RefundStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'submitting'; readonly value: 'submitting' },
+              { readonly name: 'pending'; readonly value: 'pending' },
+              { readonly name: 'processed'; readonly value: 'processed' },
+              { readonly name: 'failed'; readonly value: 'failed' },
+              { readonly name: 'unknown'; readonly value: 'unknown' },
+            ];
+          };
           readonly SettlementStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -4563,6 +4889,13 @@ type ContractBase = Omit<
             { readonly name: 'pending'; readonly value: 'pending' },
             { readonly name: 'unavailable'; readonly value: 'unavailable' },
             { readonly name: 'missing_attempt'; readonly value: 'missing_attempt' },
+          ];
+          readonly RefundStatus: readonly [
+            { readonly name: 'submitting'; readonly value: 'submitting' },
+            { readonly name: 'pending'; readonly value: 'pending' },
+            { readonly name: 'processed'; readonly value: 'processed' },
+            { readonly name: 'failed'; readonly value: 'failed' },
+            { readonly name: 'unknown'; readonly value: 'unknown' },
           ];
           readonly SettlementStatus: readonly [
             { readonly name: 'pending'; readonly value: 'pending' },
@@ -4821,6 +5154,31 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Reconciliation';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Refund';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Refund';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

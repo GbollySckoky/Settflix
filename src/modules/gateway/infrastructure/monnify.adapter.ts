@@ -1,12 +1,14 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
+  RefundRequest,
   PaymentGatewayPort,
   GatewayOrder,
   GatewayReference,
   Verification,
 } from '../domain/payment-gateway.port.js';
 import {
+  refundResult,
   GatewayHttp,
   object,
   invalid,
@@ -100,5 +102,36 @@ export class MonnifyAdapter extends GatewayHttp implements PaymentGatewayPort {
       minorAmount: minor(data.amountPaid),
       currency: field(data.currencyCode),
     };
+  }
+
+  validateRefund(amount: string, _total: string, currency: string) {
+    for (const key of this.keys) this.setting(key);
+    if (currency !== 'NGN' || minor(amount) < 10000)
+      throw new BadRequestException('Monnify refunds require at least NGN 100');
+  }
+  private parseRefund(input: RefundRequest, data: Record<string, unknown>) {
+    if (
+      data.refundReference !== input.id ||
+      data.transactionReference !== input.transactionReference ||
+      minor(data.refundAmount) !== minor(input.amount)
+    )
+      invalid();
+    return refundResult(input.id, data.refundStatus, ['completed'], ['failed']);
+  }
+  async refund(input: RefundRequest) {
+    const data = await this.call('v1/refunds/initiate-refund', {
+      transactionReference: field(input.transactionReference),
+      refundReference: input.id,
+      refundAmount: Number(input.amount),
+      refundReason: input.reason,
+      customerNote: 'Settlix refund',
+    });
+    return this.parseRefund(input, data);
+  }
+  async refundStatus(input: RefundRequest, id: string) {
+    return this.parseRefund(
+      input,
+      await this.call('v1/refunds/' + encodeURIComponent(id)),
+    );
   }
 }

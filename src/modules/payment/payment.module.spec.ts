@@ -36,7 +36,12 @@ it('authorizes guest payment initialization and handles retries including concur
     status: 'created',
   };
   const getMemberRole = vi.fn().mockResolvedValue(MerchantRole.VIEWER);
-  const MerchantProvider = { where: vi.fn().mockReturnThis(), first: vi.fn() };
+  const MerchantProvider = {
+    all: vi.fn(),
+    orderBy: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    first: vi.fn(),
+  };
   const Customer = {
     create: vi.fn(),
     where: vi.fn().mockReturnThis(),
@@ -59,6 +64,7 @@ it('authorizes guest payment initialization and handles retries including concur
     checkoutUrl: 'https://checkout.paystack.com/test',
   };
   const attempts = {
+    getPaymentAttempts: vi.fn(),
     createPaymentAttempt: vi.fn().mockResolvedValue(attempt),
     getLatestPaymentAttempt: vi
       .fn()
@@ -142,6 +148,7 @@ it('authorizes guest payment initialization and handles retries including concur
     expect(Payment.where).not.toHaveBeenCalled();
     MerchantProvider.first.mockResolvedValue({
       id: 'provider',
+      provider: 'paystack',
       isActive: true,
       isVerified: false,
     });
@@ -152,6 +159,7 @@ it('authorizes guest payment initialization and handles retries including concur
     });
     MerchantProvider.first.mockResolvedValue({
       id: 'provider',
+      provider: 'paystack',
       isActive: true,
       isVerified: true,
     });
@@ -284,6 +292,38 @@ it('authorizes guest payment initialization and handles retries including concur
     await post().expect(502);
     await post().expect(409);
     expect(gateway.initialize).toHaveBeenCalledTimes(2);
+
+    const retry = () =>
+      api.post(base + '/retry').send({ ...guest, paymentGateway: undefined });
+    await retry().expect(409);
+    Payment.first.mockResolvedValue({ ...row, status: 'failed' });
+    const failed = { ...attempt, status: 'failed', attemptNumber: 1 };
+    attempts.getLatestPaymentAttempt.mockResolvedValue(failed);
+    attempts.getPaymentAttempts.mockResolvedValue({ data: [failed] });
+    MerchantProvider.all.mockResolvedValue([
+      {
+        provider: 'paystack',
+        id: 'provider',
+        isActive: true,
+        isVerified: true,
+      },
+      {
+        provider: 'flutterwave',
+        id: 'second',
+        isActive: true,
+        isVerified: true,
+      },
+    ]);
+    const retried = await retry().expect(201);
+    expect(retried.body.data.paymentGateway).toBe('flutterwave');
+    expect(attempts.createPaymentAttempt).toHaveBeenLastCalledWith(
+      merchantId,
+      expect.objectContaining({
+        paymentGateway: 'flutterwave',
+        merchantProviderId: 'second',
+        attemptNumber: 2,
+      }),
+    );
   } finally {
     await app.close();
   }

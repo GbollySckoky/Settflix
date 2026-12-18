@@ -1,3 +1,4 @@
+import { RefundModule } from './modules/refund/refund.module.js';
 import { ReconciliationModule } from './modules/reconciliation/reconciliation.module.js';
 import { SettlementModule } from './modules/settlement/settlement.module.js';
 import { WebhookModule } from './modules/webhook/webhook.module.js';
@@ -20,6 +21,7 @@ import { PrismaModule } from './infrastructure/database/prisma.module.js';
     CustomerModule,
     MerchantProviderModule,
     PaymentModule,
+    RefundModule,
     LedgerModule,
     ReconciliationModule,
     SettlementModule,

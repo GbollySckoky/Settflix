@@ -13,14 +13,20 @@ The platform uses one account per gateway across merchants. MerchantProvider con
 All routes below use POST under /merchants/{merchantId}/payments.
 
 - An authenticated owner or admin calls /checkout-sessions with amount, currency, reference, idempotencyKey and optional metadata. The resulting checkoutToken expires after 15 minutes. Its payload is readable. Keep secrets out of metadata.
-- The guest sends checkoutToken, paymentGateway, paymentMethod and a customer object containing firstName, lastName, email and phone to /initialize. Redirect the browser to data.checkoutUrl. Repeated requests with the same order and method reuse the pending checkout. Keep the token for the return page and avoid putting it in the URL.
+- The guest sends checkoutToken, optional paymentGateway, paymentMethod and a customer object containing firstName, lastName, email and phone to /initialize. Redirect the browser to data.checkoutUrl. Repeated requests with the same order and method reuse the pending checkout. Keep the token for the return page and avoid putting it in the URL.
 - On return, send only checkoutToken to /verify. The server queries the provider. Use /status with the same body to read local state without a provider call. The redirect alone does not establish payment success.
 - If the token expires, an authorized merchant can issue a fresh one using the exact original order. An unresolved initialization without a URL blocks a second attempt. Check the provider before taking further action. Monnify needs the returned transaction reference for verification, so a lost initialization response can require manual reconciliation.
 
-Inbound payment webhooks are documented in ../webhook/README.md. Automatic retry routing and ledger posting are still pending.
+Inbound payment webhooks are documented in ../webhook/README.md. Ledger posting remains pending.
 
 ## Provider references
 
 - [Paystack transactions](https://paystack.com/docs/api/transaction/)
 - [Flutterwave hosted checkout](https://developer.flutterwave.com/docs/collections-inflow/flutterwave-standard) and [verification](https://developer.flutterwave.com/api/transactions/verify-transaction-with-tx-ref)
 - [Monnify checkout](https://developers.monnify.com/docs/collections/one-time-payments/checkout-api) and [sandbox verification](https://developers.monnify.com/blog/testing-pay-with-transfer-on-monnify-sandbox)
+
+## Routing and retries
+
+Omit paymentGateway on /initialize to try locally eligible providers in the order Paystack, Flutterwave, Monnify. Settlix checks merchant activation, verification, method support and configuration before contacting one gateway. An explicit selection stays pinned.
+
+After verification records a failed attempt, POST /retry with the same checkout token, customer and payment method. Omit paymentGateway to use the next eligible unused provider. Each retry creates a new hosted checkout, so the guest must complete the new checkout. Never retry an unknown or pending charge on another gateway. A timeout requires verification or manual investigation.

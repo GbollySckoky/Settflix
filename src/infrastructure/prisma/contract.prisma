@@ -211,6 +211,7 @@ model Payment {
   customer        Customer @relation(fields: [customerId], references: [id])
   merchant        Merchant @relation(fields: [merchantId], references: [id])
 
+  refunds Refund[]
   reconciliations Reconciliation[]
   settlementItems SettlementItem[]
   paymentAttempts PaymentAttempt[]
@@ -428,4 +429,36 @@ model SettlementItem {
 
   @@unique([merchantId, paymentId])
   @@index([merchantId, settlementId])
+}
+
+enum RefundStatus {
+  submitting
+  pending
+  processed
+  failed
+  unknown
+}
+
+model Refund {
+  id String @id @onCreate(uuid())
+  merchantId String
+  paymentId String
+  requestedById String
+  idempotencyKey String
+  amount NumericString(10, 2)
+  currency PaymentCurrency
+  reason String
+  gateway PaymentGateway
+  attemptReference String
+  transactionReference String?
+  providerRefundId String?
+  status RefundStatus @default(submitting)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+  payment Payment @relation(fields: [merchantId, paymentId], references: [merchantId, id], onDelete: Restrict)
+
+  @@unique([merchantId, idempotencyKey])
+  @@unique([gateway, providerRefundId])
+  @@index([merchantId, paymentId])
+  @@index([merchantId, createdAt])
 }

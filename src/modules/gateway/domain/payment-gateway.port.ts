@@ -27,7 +27,25 @@ export type Verification =
       providerReference: string;
     };
 export interface PaymentGatewayPort {
+  validateRefund(amount: string, total: string, currency: string): void;
+  refund(input: RefundRequest): Promise<RefundResponse>;
+  refundStatus(
+    input: RefundRequest,
+    providerRefundId: string,
+  ): Promise<RefundResponse>;
   validate(method: PaymentMethod, currency: PaymentCurrency): void;
   initialize(order: GatewayOrder): Promise<Checkout>;
   verify(attempt: GatewayReference): Promise<Verification>;
+}
+export interface RefundRequest {
+  id: string;
+  attemptReference: string;
+  transactionReference: string | null;
+  currency: string;
+  amount: string;
+  reason: string;
+}
+export interface RefundResponse {
+  providerRefundId: string;
+  status: 'processed' | 'failed' | 'pending';
 }

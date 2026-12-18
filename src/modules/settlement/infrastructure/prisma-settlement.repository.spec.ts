@@ -43,6 +43,7 @@ function setup() {
   Settlement.update.mockImplementation((x) => x);
   const orm = {
     public: {
+      Refund: table(),
       Payment,
       PaymentAttempt,
       Reconciliation,

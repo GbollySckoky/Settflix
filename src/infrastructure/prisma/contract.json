@@ -48,6 +48,10 @@
       "model": "Reconciliation",
       "namespace": "public"
     },
+    "Refund": {
+      "model": "Refund",
+      "namespace": "public"
+    },
     "Settlement": {
       "model": "Settlement",
       "namespace": "public"
@@ -365,6 +369,31 @@
               {
                 "name": "missing_attempt",
                 "value": "missing_attempt"
+              }
+            ]
+          },
+          "RefundStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "submitting",
+                "value": "submitting"
+              },
+              {
+                "name": "pending",
+                "value": "pending"
+              },
+              {
+                "name": "processed",
+                "value": "processed"
+              },
+              {
+                "name": "failed",
+                "value": "failed"
+              },
+              {
+                "name": "unknown",
+                "value": "unknown"
               }
             ]
           },
@@ -1946,6 +1975,23 @@
                   "namespace": "public"
                 }
               },
+              "refunds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "paymentId"
+                  ]
+                },
+                "to": {
+                  "model": "Refund",
+                  "namespace": "public"
+                }
+              },
               "settlementItems": {
                 "cardinality": "1:N",
                 "on": {
@@ -2485,6 +2531,214 @@
               },
               "namespaceId": "public",
               "table": "Reconciliation"
+            }
+          },
+          "Refund": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "attemptReference": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "currency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentCurrency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "gateway": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentGateway",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "idempotencyKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "providerRefundId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestedById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "RefundStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "transactionReference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "payment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "paymentId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "attemptReference": {
+                  "column": "attemptReference"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "gateway": {
+                  "column": "gateway"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "idempotencyKey": {
+                  "column": "idempotencyKey"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
+                "providerRefundId": {
+                  "column": "providerRefundId"
+                },
+                "reason": {
+                  "column": "reason"
+                },
+                "requestedById": {
+                  "column": "requestedById"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "transactionReference": {
+                  "column": "transactionReference"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Refund"
             }
           },
           "Settlement": {
@@ -4960,6 +5214,201 @@
                 }
               ]
             },
+            "Refund": {
+              "checks": [
+                {
+                  "expression": "\"currency\" IN ('NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF')",
+                  "name": "Refund_currency_check_b264fd08",
+                  "prefix": "Refund_currency_check"
+                },
+                {
+                  "expression": "\"gateway\" IN ('paystack', 'flutterwave', 'monnify')",
+                  "name": "Refund_gateway_check_d8484d3f",
+                  "prefix": "Refund_gateway_check"
+                },
+                {
+                  "expression": "\"status\" IN ('submitting', 'pending', 'processed', 'failed', 'unknown')",
+                  "name": "Refund_status_check_ecb03b57",
+                  "prefix": "Refund_status_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "attemptReference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentCurrency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "gateway": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentGateway",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "idempotencyKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "paymentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "providerRefundId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "requestedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "submitting"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "RefundStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "transactionReference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Refund_merchantId_paymentId_idx_3cd9d541"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Refund"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "createdAt"
+                  ],
+                  "name": "Refund_merchantId_createdAt_idx_f2cf7716",
+                  "prefix": "Refund_merchantId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId"
+                  ],
+                  "name": "Refund_merchantId_paymentId_idx_3cd9d541",
+                  "prefix": "Refund_merchantId_paymentId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "gateway",
+                    "providerRefundId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "idempotencyKey"
+                  ]
+                }
+              ]
+            },
             "Settlement": {
               "checks": [
                 {
@@ -5526,6 +5975,16 @@
                 "missing_attempt"
               ]
             },
+            "RefundStatus": {
+              "kind": "valueSet",
+              "values": [
+                "submitting",
+                "pending",
+                "processed",
+                "failed",
+                "unknown"
+              ]
+            },
             "SettlementStatus": {
               "kind": "valueSet",
               "values": [
@@ -5540,10 +5999,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "6780d6531db4799b27feda160be8aa14435131b35a03d4ff3ef42fa6e88d1314"
+    "storageHash": "74c7551aa717e6a9a82312041e85a819b84f731e28ca39ac64cc8032308a3ff9"
   },
   "execution": {
-    "executionHash": "7b9774c11e25af8a3f3f7c6571eb793d36f5a6e4eebca1009be5bb3c80a611d3",
+    "executionHash": "9df1cc56742841480c17bc598eeeb7a362f197200b8a1350614d808a961002c2",
     "mutations": {
       "defaults": [
         {
@@ -5832,6 +6291,38 @@
           "ref": {
             "entry": "Reconciliation",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Refund",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Refund",
+            "field": "updatedAt",
             "namespace": "public"
           }
         },
