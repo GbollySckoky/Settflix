@@ -25,7 +25,12 @@ import { PaymentRepository } from '../../domain/repository/payment.repository.js
 
 type PaymentRow = Omit<
   Models.public_Payment,
-  'customer' | 'merchant' | 'paymentAttempts'
+  | 'customer'
+  | 'merchant'
+  | 'paymentAttempts'
+  | 'reconciliations'
+  | 'settlementItems'
+  | 'refunds'
 >;
 
 function transaction(row: PaymentRow): GetTransaction {

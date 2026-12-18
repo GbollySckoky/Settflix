@@ -8,6 +8,11 @@ import type {
 import type { PaymentGateway } from '../enum/payment-gateway.js';
 
 export abstract class PaymentAttemptRepository {
+  // Only for authenticated provider notifications. Never accept a merchant ID from a webhook.
+  abstract findWebhookTarget(
+    gateway: PaymentGateway,
+    reference: string,
+  ): Promise<{ merchantId: string; paymentId: string } | null>;
   abstract recordGatewayResult(
     merchantId: string,
     result: GatewayUpdate,

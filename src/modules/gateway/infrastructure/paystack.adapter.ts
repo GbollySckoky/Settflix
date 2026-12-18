@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
+  RefundRequest,
   PaymentGatewayPort,
   GatewayOrder,
   GatewayReference,
   Verification,
 } from '../domain/payment-gateway.port.js';
 import {
+  refundResult,
   GatewayHttp,
   object,
   invalid,
@@ -28,9 +30,9 @@ export class PaystackAdapter extends GatewayHttp implements PaymentGatewayPort {
     applePay: 'apple_pay',
     mobileMoney: 'mobile_money',
   };
-  private async call(path: string, body?: object) {
+  private async call(path: string, body?: object, resource = 'transaction') {
     const result = await this.request(
-      'https://api.paystack.co/transaction/' + path,
+      'https://api.paystack.co/' + resource + path,
       'Bearer ' + this.setting('PAYSTACK_SECRET_KEY'),
       body,
     );
@@ -39,7 +41,7 @@ export class PaystackAdapter extends GatewayHttp implements PaymentGatewayPort {
   }
   async initialize(order: GatewayOrder) {
     const { reference, email, amount, currency, paymentMethod } = order;
-    const data = await this.call('initialize', {
+    const data = await this.call('/initialize', {
       reference,
       email,
       amount: minor(amount),
@@ -54,7 +56,7 @@ export class PaystackAdapter extends GatewayHttp implements PaymentGatewayPort {
     };
   }
   async verify({ reference }: GatewayReference): Promise<Verification> {
-    const data = await this.call('verify/' + encodeURIComponent(reference));
+    const data = await this.call('/verify/' + encodeURIComponent(reference));
     if (data.reference !== reference) invalid();
     const status = field(data.status);
     if (status !== 'success')
@@ -67,5 +69,38 @@ export class PaystackAdapter extends GatewayHttp implements PaymentGatewayPort {
       minorAmount: data.amount as number,
       currency: field(data.currency),
     };
+  }
+
+  validateRefund() {
+    this.setting('PAYSTACK_SECRET_KEY');
+  }
+  private parseRefund(input: RefundRequest, data: Record<string, unknown>) {
+    if (data.amount !== minor(input.amount) || data.currency !== input.currency)
+      invalid();
+    if (
+      typeof data.transaction === 'object' &&
+      object(data.transaction).reference !== input.attemptReference
+    )
+      invalid();
+    return refundResult(data.id, data.status, ['processed'], ['failed']);
+  }
+  async refund(input: RefundRequest) {
+    const data = await this.call(
+      '',
+      {
+        transaction: input.attemptReference,
+        amount: minor(input.amount),
+        reference: input.id,
+        merchant_note: input.reason,
+      },
+      'refund',
+    );
+    return this.parseRefund(input, data);
+  }
+  async refundStatus(input: RefundRequest, id: string) {
+    return this.parseRefund(
+      input,
+      await this.call('/' + encodeURIComponent(id), undefined, 'refund'),
+    );
   }
 }

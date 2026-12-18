@@ -8,7 +8,8 @@ import { CustomValidationPipe } from './common/presentation/pipe/validation.pipe
 import { SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // Gateway signatures cover the original JSON bytes.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   // Apply the global exception filter to handle HTTP exceptions across the application.
   app.useGlobalFilters(new HttpExceptionFilter());

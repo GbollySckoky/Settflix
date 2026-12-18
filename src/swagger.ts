@@ -14,9 +14,9 @@ export function createApiDocument(app: INestApplication) {
         'Payment Orchestration & Reconciliation Engine',
         '### Try guest checkout',
         '1. Use **Authorize** with a merchant owner or admin access token. Create a checkout session with the order details.',
-        '2. Copy `data.checkoutToken` into the **initialize** request body along with the guest’s customer details and choose a gateway and payment method. Guests do not need an account.',
+        '2. Copy `data.checkoutToken` into the **initialize** request body along with the guest’s customer details and choose a payment method. Omit `paymentGateway` for automatic routing. Guests do not need an account.',
         '3. Open `data.checkoutUrl` to pay. Use **verify** to query the provider or **status** to read the last saved result.',
-        'Use test credentials when exploring checkout. Initialization contacts the configured gateway.',
+        'Use test credentials when exploring checkout. Initialization and refunds contact the configured gateway.',
       ].join('\n\n'),
     )
     .setVersion('1.0')
@@ -27,6 +27,16 @@ export function createApiDocument(app: INestApplication) {
     .addTag(
       'Payments',
       'Guest checkout, gateway verification and merchant transaction history',
+    )
+    .addTag('Webhooks', 'Signed payment notifications from payment gateways')
+    .addTag(
+      'Reconciliation',
+      'Compare merchant payments with gateway records and review discrepancies',
+    )
+    .addTag('Settlements', 'Track expected and merchant-reported receipts')
+    .addTag(
+      'Refunds',
+      'Full and partial refunds through the original payment gateway',
     )
     .addTag('Ledger', 'Financial ledger management')
     .addBearerAuth({

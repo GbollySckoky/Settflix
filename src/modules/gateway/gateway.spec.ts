@@ -142,3 +142,84 @@ it('rejects a mismatched reference and does not expose remote failures', async (
     'Could not confirm gateway response',
   );
 });
+
+const refund = {
+  id: 'r1',
+  attemptReference: 'unique',
+  transactionReference: 'remote',
+  currency: 'NGN',
+  amount: '150.50',
+  reason: 'Cancelled',
+};
+function mockResponses(...responses: unknown[]) {
+  const fetch = vi.fn(async (_url: string, _opts: RequestInit) =>
+    Response.json(responses.shift()),
+  );
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+it('uses minor units for Paystack refunds and polls by refund ID', async () => {
+  const data = { id: 21, amount: 15050, currency: 'NGN', status: 'pending' };
+  const fetch = mockResponses(
+    { status: true, data },
+    { status: true, data: { ...data, status: 'processed' } },
+  );
+  const adapter = resolver.resolve(PaymentGateway.PAYSTACK);
+  expect(await adapter.refund(refund)).toEqual({
+    status: 'pending',
+    providerRefundId: '21',
+  });
+  expect(JSON.parse(String(fetch.mock.calls[0][1].body))).toMatchObject({
+    transaction: 'unique',
+    amount: 15050,
+  });
+  expect((await adapter.refundStatus(refund, '21')).status).toBe('processed');
+  expect(fetch.mock.calls[1][0]).toBe('https://api.paystack.co/refund/21');
+});
+it('uses verified Flutterwave transaction ID and keeps completed pending until disbursed', async () => {
+  const data = {
+    id: 88,
+    amount_refunded: 150.5,
+    status: 'completed',
+    flw_ref: 'remote',
+  };
+  const fetch = mockResponses(
+    {
+      status: 'success',
+      data: {
+        tx_ref: 'unique',
+        id: 18,
+        amount: 500,
+        currency: 'NGN',
+        status: 'successful',
+        flw_ref: 'remote',
+      },
+    },
+    { status: 'success', data },
+    { ...data, status: 'completed-mpgs' },
+  );
+  const adapter = resolver.resolve(PaymentGateway.FLUTTERWAVE);
+  expect((await adapter.refund(refund)).status).toBe('pending');
+  expect(fetch.mock.calls[1][0]).toContain('/transactions/18/refund');
+  expect((await adapter.refundStatus(refund, '88')).status).toBe('processed');
+});
+it('uses the original Monnify transaction reference and local refund ID', async () => {
+  const data = {
+    transactionReference: 'remote',
+    refundReference: 'r1',
+    refundAmount: 150.5,
+    refundStatus: 'COMPLETED',
+  };
+  const fetch = mockResponses(token, {
+    requestSuccessful: true,
+    responseBody: data,
+  });
+  const adapter = resolver.resolve(PaymentGateway.MONNIFY);
+  expect(() => adapter.validateRefund('99.99', '200', 'NGN')).toThrow();
+  expect((await adapter.refund(refund)).status).toBe('processed');
+  expect(JSON.parse(String(fetch.mock.calls[1][1].body))).toMatchObject({
+    transactionReference: 'remote',
+    refundReference: 'r1',
+    refundAmount: 150.5,
+  });
+});

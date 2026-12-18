@@ -1,12 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
+  RefundRequest,
   PaymentGatewayPort,
   GatewayOrder,
   GatewayReference,
   Verification,
 } from '../domain/payment-gateway.port.js';
 import {
+  refundResult,
   GatewayHttp,
   object,
   invalid,
@@ -36,6 +38,8 @@ export class FlutterwaveAdapter
       'Bearer ' + this.setting('FLUTTERWAVE_SECRET_KEY'),
       body,
     );
+    if (path.startsWith('refunds/') && result.amount_refunded !== undefined)
+      return result;
     if (result.status !== 'success') invalid();
     return object(result.data);
   }
@@ -67,5 +71,62 @@ export class FlutterwaveAdapter
       minorAmount: minor(data.amount),
       currency: field(data.currency),
     };
+  }
+
+  validateRefund(amount: string, total: string) {
+    this.setting('FLUTTERWAVE_SECRET_KEY');
+    if (
+      minor(amount) !== minor(total) &&
+      this.config.get('FLUTTERWAVE_PARTIAL_REFUNDS') !== 'true'
+    )
+      throw new BadRequestException(
+        'Partial refunds must be enabled on Flutterwave first',
+      );
+  }
+  private parseRefund(input: RefundRequest, data: Record<string, unknown>) {
+    if (
+      minor(data.amount_refunded) !== minor(input.amount) ||
+      (data.currency !== undefined && data.currency !== input.currency) ||
+      data.flw_ref !== input.transactionReference
+    )
+      invalid();
+    return refundResult(
+      data.id,
+      data.status,
+      [
+        'completed-bank-transfer',
+        'completed-momo',
+        'completed-mpgs',
+        'completedmpgs',
+        'completed-preauth',
+      ],
+      ['failed'],
+    );
+  }
+  async refund(input: RefundRequest) {
+    const tx = await this.call(
+      'transactions/verify_by_reference?tx_ref=' +
+        encodeURIComponent(input.attemptReference),
+    );
+    if (
+      tx.tx_ref !== input.attemptReference ||
+      tx.status !== 'successful' ||
+      tx.currency !== input.currency ||
+      tx.flw_ref !== input.transactionReference ||
+      !Number.isSafeInteger(tx.id) ||
+      minor(tx.amount) < minor(input.amount)
+    )
+      invalid();
+    const data = await this.call('transactions/' + String(tx.id) + '/refund', {
+      amount: Number(input.amount),
+      comments: input.id,
+    });
+    return this.parseRefund(input, data);
+  }
+  async refundStatus(input: RefundRequest, id: string) {
+    return this.parseRefund(
+      input,
+      await this.call('refunds/' + encodeURIComponent(id)),
+    );
   }
 }
