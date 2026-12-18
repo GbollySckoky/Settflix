@@ -1,9 +1,4 @@
-import {
-  ApiProperty,
-  ApiPropertyOptional,
-  PartialType,
-  PickType,
-} from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import {
   IsDateString,
   IsEmail,
@@ -11,10 +6,14 @@ import {
   IsString,
   Matches,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { PaginationDto } from '../../../../common/presentation/dto/pagination.dto.js';
 
 export class CustomerDto {
   @ApiProperty({ format: 'email', example: 'sam@example.com' })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
   email: string;
 
@@ -34,9 +33,6 @@ export class CustomerDto {
   phone: string;
 }
 
-export class UpdateCustomerDto extends PartialType(CustomerDto, {
-  skipNullProperties: false,
-}) {}
 export class CustomerEmailDto extends PickType(CustomerDto, ['email']) {}
 
 export class CustomerFiltersDto extends PaginationDto {

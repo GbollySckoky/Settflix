@@ -1,5 +1,6 @@
 import type { Page, Pagination } from '../../../../common/pagination.js';
 import type {
+  GatewayUpdate,
   CreatePaymentAttempt,
   GetPaymentAttempt,
   UpdatePaymentAttempt,
@@ -7,6 +8,10 @@ import type {
 import type { PaymentGateway } from '../enum/payment-gateway.js';
 
 export abstract class PaymentAttemptRepository {
+  abstract recordGatewayResult(
+    merchantId: string,
+    result: GatewayUpdate,
+  ): Promise<void>;
   abstract createPaymentAttempt(
     merchantId: string,
     data: CreatePaymentAttempt,

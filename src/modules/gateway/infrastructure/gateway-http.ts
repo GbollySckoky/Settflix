@@ -1,0 +1,70 @@
+import {
+  BadGatewayException,
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import type { PaymentMethod } from '../../payment/domain/enum/payment-method.js';
+import type { PaymentCurrency } from '../../payment/domain/enum/payment-currency.js';
+
+export function invalid(): never {
+  throw new BadGatewayException('Unexpected gateway response');
+}
+export function field(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) invalid();
+  return value;
+}
+export function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) invalid();
+  return value as Record<string, unknown>;
+}
+export function url(value: unknown) {
+  const link = field(value);
+  if (!URL.canParse(link) || new URL(link).protocol !== 'https:') invalid();
+  return link;
+}
+export { minor } from '../domain/amount.js';
+export abstract class GatewayHttp {
+  constructor(protected readonly config: ConfigService) {}
+  protected abstract channels: Partial<Record<PaymentMethod, string>>;
+  protected abstract keys: string[];
+  protected setting(name: string) {
+    const value = this.config.get<string>(name)?.trim();
+    if (!value)
+      throw new ServiceUnavailableException(
+        'Gateway configuration missing: ' + name,
+      );
+    return value;
+  }
+  protected get redirect() {
+    return url(this.setting('PAYMENT_REDIRECT_URL'));
+  }
+  validate(method: PaymentMethod, currency: PaymentCurrency) {
+    if (!this.channels[method] || currency === 'XOF')
+      throw new BadRequestException('Unsupported payment method or currency');
+    for (const key of this.keys) this.setting(key);
+    void this.redirect;
+  }
+  protected async request(
+    endpoint: string,
+    authorization: string,
+    body?: object,
+  ) {
+    try {
+      const res = await fetch(endpoint, {
+        method: body ? 'POST' : 'GET',
+        headers: {
+          Authorization: authorization,
+          'Content-Type': 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(12000),
+        redirect: 'error',
+      });
+      if (!res.ok) throw new BadGatewayException();
+      return object(await res.json());
+    } catch {
+      throw new BadGatewayException('Could not confirm gateway response');
+    }
+  }
+}

@@ -1,0 +1,27 @@
+import type { Page, Pagination } from '../../../../common/pagination.js';
+import type {
+  LedgerAccount,
+  JournalEntry,
+  LedgerEntry,
+  CreateAccount,
+} from '../entities/ledger.entity.js';
+export type EntryFilters = Pagination &
+  Partial<Pick<LedgerEntry, 'ledgerAccountId' | 'journalEntryId'>>;
+export abstract class LedgerRepository {
+  abstract createAccount(
+    merchantId: string,
+    data: CreateAccount,
+  ): Promise<LedgerAccount>;
+  abstract accounts(
+    merchantId: string,
+    filters: Pagination,
+  ): Promise<Page<LedgerAccount>>;
+  abstract journals(
+    merchantId: string,
+    filters: Pagination,
+  ): Promise<Page<Omit<JournalEntry, 'idempotencyKey' | 'metadata'>>>;
+  abstract entries(
+    merchantId: string,
+    filters: EntryFilters,
+  ): Promise<Page<LedgerEntry>>;
+}

@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '../../../../infrastructure/database/unique-violation.js';
 import type { PaymentMetadata } from '../../domain/interface/payment.interface.js';
 import { Page, pageBounds } from '../../../../common/pagination.js';
 import type { Models } from '../../../../infrastructure/prisma/contract.js';
@@ -87,8 +88,22 @@ export class PrismaPaymentRepository extends PaymentRepository {
       throw new BadRequestException(
         'Customer does not belong to this merchant',
       );
-    const row = await Payment.create({ ...data, PaymentMethod: paymentMethod });
-    return paymentRecord(row);
+    try {
+      const row = await Payment.create({
+        ...data,
+        PaymentMethod: paymentMethod,
+      });
+      return paymentRecord(row);
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // A concurrent request may have inserted the same key after the initial lookup.
+      const existing = await this.findByIdempotencyKey(
+        data.merchantId,
+        data.idempotencyKey,
+      );
+      if (existing) return existing;
+      throw new ConflictException('Payment reference already in use');
+    }
   }
 
   async findByReference(merchantId: string, reference: string) {

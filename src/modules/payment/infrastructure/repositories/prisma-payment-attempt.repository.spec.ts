@@ -23,6 +23,7 @@ const row = {
 
 function setup() {
   const Payment = {
+    update: vi.fn(),
     where: vi.fn().mockReturnThis(),
     forUpdate: vi.fn().mockReturnThis(),
     first: vi.fn().mockResolvedValue({ status: 'pending' }),
@@ -185,4 +186,34 @@ it('prevents a second successful attempt', async () => {
     repo.updateAttemptStatus('m1', { id: row.id, status: Status.SUCCESS }),
   ).rejects.toThrow('already');
   expect(attempts.update).not.toHaveBeenCalled();
+});
+
+it('persists payment and attempt success together and prevents stale writes', async () => {
+  const { repo, Payment, attempts } = setup();
+  attempts.first.mockResolvedValue(row);
+  const input = {
+    paymentId: 'p1',
+    attemptId: 'a1',
+    providerReference: 'remote',
+    status: 'success',
+  } as const;
+  await repo.recordGatewayResult('m1', input);
+  expect(Payment.update).toHaveBeenCalledWith({
+    status: 'success',
+    paidAt: expect.any(Date),
+  });
+  expect(attempts.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      status: 'success',
+      checkoutUrl: null,
+      providerReference: 'remote',
+    }),
+  );
+  Payment.first.mockResolvedValue({ status: 'success' });
+  attempts.first.mockResolvedValue({ ...row, status: 'success' });
+  await repo.recordGatewayResult('m1', input);
+  await expect(
+    repo.recordGatewayResult('m1', { ...input, status: 'failed' }),
+  ).rejects.toThrow();
+  expect(Payment.update).toHaveBeenCalledTimes(1);
 });

@@ -15,15 +15,15 @@ export class GetCustomerUseCase {
     private readonly access: CustomerAccess,
   ) {}
   async execute(userId: string, key: CustomerKey) {
-    await this.access.check(userId, key.merchantId, 'read');
+    await this.access.check(userId, key.merchantId);
     return this.requireCustomer(await this.customers.getCustomer(key));
   }
   async byEmail(userId: string, query: FindCustomer) {
-    await this.access.check(userId, query.merchantId, 'read');
+    await this.access.check(userId, query.merchantId);
     return this.requireCustomer(await this.customers.findByEmail(query));
   }
   async list(userId: string, merchantId: string, filters: CustomerFilters) {
-    await this.access.check(userId, merchantId, 'read');
+    await this.access.check(userId, merchantId);
     return this.customers.getCustomers(merchantId, filters);
   }
   private requireCustomer(customer: GetCustomer | null) {
