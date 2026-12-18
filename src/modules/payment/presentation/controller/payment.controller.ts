@@ -100,6 +100,20 @@ export class PaymentController {
   ) {
     return this.initialize.initializePayment(merchantId, dto);
   }
+  @Post('retry')
+  @ApiOperation({
+    summary: 'Switch to an unused gateway after a verified failure',
+    description:
+      'Use the same checkout token, customer and payment method. Omit paymentGateway to select the next eligible provider.',
+  })
+  @ApiPaymentResult(201, 'New hosted checkout', initializationSchema)
+  @ApiPaymentError(409, 'No safe retry available')
+  retry(
+    @Param('merchantId', ParseUUIDPipe) merchantId: string,
+    @Body() dto: InitializeCheckoutDto,
+  ) {
+    return this.initialize.initializePayment(merchantId, dto, true);
+  }
   @Post('verify')
   @HttpCode(200)
   @ApiOperation({

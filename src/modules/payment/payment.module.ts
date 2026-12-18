@@ -55,6 +55,11 @@ import { PrismaPaymentRepository } from './infrastructure/repositories/prisma-pa
       useClass: PrismaPaymentAttemptRepository,
     },
   ],
-  exports: [PaymentRepository, PaymentAttemptRepository],
+  exports: [
+    PaymentAccess,
+    VerifyPaymentUseCase,
+    PaymentRepository,
+    PaymentAttemptRepository,
+  ],
 })
 export class PaymentModule {}

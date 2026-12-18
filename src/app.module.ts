@@ -1,3 +1,7 @@
+import { RefundModule } from './modules/refund/refund.module.js';
+import { ReconciliationModule } from './modules/reconciliation/reconciliation.module.js';
+import { SettlementModule } from './modules/settlement/settlement.module.js';
+import { WebhookModule } from './modules/webhook/webhook.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
 import { LedgerModule } from './modules/ledger/ledger.module.js';
 import { MerchantProviderModule } from './modules/merchantProvider/merchant-provider.module.js';
@@ -17,7 +21,11 @@ import { PrismaModule } from './infrastructure/database/prisma.module.js';
     CustomerModule,
     MerchantProviderModule,
     PaymentModule,
+    RefundModule,
     LedgerModule,
+    ReconciliationModule,
+    SettlementModule,
+    WebhookModule.register(),
   ],
   controllers: [AppController],
   providers: [AppService],

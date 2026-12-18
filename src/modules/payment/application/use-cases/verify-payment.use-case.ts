@@ -3,6 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { GetTransaction } from '../../domain/entities/payment.entity.js';
+import type { PaymentGateway } from '../../domain/enum/payment-gateway.js';
 import { GatewayResolver } from '../../../gateway/application/gateway-resolver.service.js';
 import { PaymentRepository } from '../../domain/repository/payment.repository.js';
 import { PaymentAttemptRepository } from '../../domain/repository/payment-attempt.repository.js';
@@ -30,7 +32,29 @@ export class VerifyPaymentUseCase {
       minor(order.amount) !== minor(payment.amount)
     )
       throw new NotFoundException('Payment not found');
-    const { reference, status, id: paymentId } = payment;
+    return this.verifyLatest(payment);
+  }
+
+  async fromWebhook(
+    gateway: PaymentGateway,
+    reference: string,
+    providerReference?: string,
+  ) {
+    const target = await this.attempts.findWebhookTarget(gateway, reference);
+    if (!target) return null;
+    const payment = await this.payments.getTransactionDetails(
+      target.merchantId,
+      target.paymentId,
+    );
+    if (!payment || payment.paymentGateway !== gateway) return null;
+    return this.verifyLatest(payment, { reference, providerReference });
+  }
+
+  private async verifyLatest(
+    payment: GetTransaction,
+    event?: { reference: string; providerReference?: string },
+  ) {
+    const { merchantId, reference, status, id: paymentId } = payment;
     if (!['pending', 'created', 'processing'].includes(status))
       return { reference, status };
     const attempt = await this.attempts.getLatestPaymentAttempt(
@@ -39,9 +63,20 @@ export class VerifyPaymentUseCase {
     );
     if (!attempt || attempt.paymentGateway !== payment.paymentGateway)
       throw new ConflictException('No matching payment attempt');
+    if (
+      event &&
+      (attempt.reference !== event.reference ||
+        (event.providerReference &&
+          attempt.providerReference &&
+          attempt.providerReference !== event.providerReference))
+    )
+      throw new ConflictException('Webhook does not match the latest attempt');
+    // A Monnify callback can arrive before the initialization response is saved.
+    const providerReference =
+      attempt.providerReference ?? event?.providerReference ?? null;
     const verification = await this.gateways
       .resolve(attempt.paymentGateway)
-      .verify(attempt);
+      .verify({ reference: attempt.reference, providerReference });
     if (verification.status === 'pending')
       return { reference, status: 'pending' };
     if (
@@ -60,7 +95,7 @@ export class VerifyPaymentUseCase {
       providerReference:
         verification.status === 'success'
           ? verification.providerReference
-          : (attempt.providerReference ?? attempt.reference),
+          : (providerReference ?? attempt.reference),
     });
     return { reference, status: verification.status };
   }

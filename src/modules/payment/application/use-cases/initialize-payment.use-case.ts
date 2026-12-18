@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { GatewayResolver } from '../../../gateway/application/gateway-resolver.service.js';
+import { GatewayRoutingService } from '../../../gateway/application/gateway-routing.service.js';
 import {
   CheckoutCustomerUseCase,
   type GuestDetails,
@@ -8,7 +8,7 @@ import { PaymentAttemptRepository } from '../../domain/repository/payment-attemp
 import { ConflictException, Injectable } from '@nestjs/common';
 import { isDeepStrictEqual } from 'node:util';
 import { CheckoutSessionService } from './create-checkout-session.use-case.js';
-import { MerchantProviderRepository } from '../../../merchantProvider/domain/repositories/merchant-provider.repository.js';
+
 import type {
   GetTransaction,
   InitializePayment,
@@ -57,12 +57,11 @@ function paymentResult(
 @Injectable()
 export class InitializePaymentUseCase {
   constructor(
-    private readonly gateways: GatewayResolver,
+    private readonly routing: GatewayRoutingService,
     private readonly customers: CheckoutCustomerUseCase,
     private readonly attempts: PaymentAttemptRepository,
     private readonly payments: PaymentRepository,
     private readonly sessions: CheckoutSessionService,
-    private readonly providers: MerchantProviderRepository,
   ) {}
 
   async initializePayment(
@@ -70,12 +69,14 @@ export class InitializePaymentUseCase {
     {
       customer: details,
       checkoutToken,
-      paymentGateway,
+      paymentGateway: requested,
       paymentMethod,
-    }: Pick<PaymentInput, 'paymentGateway' | 'paymentMethod'> & {
+    }: Pick<PaymentInput, 'paymentMethod'> & {
+      paymentGateway?: PaymentInput['paymentGateway'];
       customer: GuestDetails;
       checkoutToken: string;
     },
+    retry = false,
   ) {
     const order = this.sessions.read(merchantId, checkoutToken);
 
@@ -87,7 +88,9 @@ export class InitializePaymentUseCase {
       existing &&
       paymentResult(existing, {
         ...order,
-        paymentGateway,
+        paymentGateway: retry
+          ? existing.paymentGateway
+          : (requested ?? existing.paymentGateway),
         paymentMethod,
         customerId: existing.customerId,
       });
@@ -98,34 +101,60 @@ export class InitializePaymentUseCase {
         details.email,
       );
 
-    if (previous && !['created', 'pending'].includes(previous.status))
-      return previous;
-    const gateway = this.gateways.resolve(paymentGateway);
-
-    const provider = await this.providers.findByProvider(
-      merchantId,
-      paymentGateway,
-    );
-    if (!provider?.isActive || !provider.isVerified)
-      throw new ConflictException(
-        'Payment provider is unavailable for this merchant',
+    let excluded: PaymentInput['paymentGateway'][] = [];
+    if (retry) {
+      if (!existing || existing.status !== 'failed')
+        throw new ConflictException(
+          'Only a confirmed failed payment can switch gateways',
+        );
+      const history = await this.attempts.getPaymentAttempts(
+        merchantId,
+        existing.id,
+        { page: 1, limit: 100 },
       );
-
-    gateway.validate(paymentMethod, order.currency);
+      if (
+        !history.data.length ||
+        history.data.some((a) => a.status !== 'failed')
+      )
+        throw new ConflictException(
+          'Every previous attempt must have a confirmed failure',
+        );
+      excluded = history.data.map((a) => a.paymentGateway);
+    } else if (previous && !['created', 'pending'].includes(previous.status))
+      return previous;
+    const {
+      gateway: paymentGateway,
+      provider,
+      adapter: gateway,
+    } = await this.routing.select(
+      merchantId,
+      paymentMethod,
+      order.currency,
+      retry ? requested : (existing?.paymentGateway ?? requested),
+      excluded,
+    );
     const customerId =
       existing?.customerId ??
       (await this.customers.resolve(merchantId, details)).id;
     const input = { ...order, paymentGateway, paymentMethod, customerId };
     const payment = existing ?? (await this.payments.initialize(input));
     const result = previous ?? paymentResult(payment, input);
-    if (!['created', 'pending'].includes(payment.status)) return result;
+    if (!retry && !['created', 'pending'].includes(payment.status))
+      return result;
     if (payment.expiresAt && payment.expiresAt.getTime() <= Date.now())
       throw new ConflictException('Payment expired');
     const latest = await this.attempts.getLatestPaymentAttempt(
       merchantId,
       payment.id,
     );
-    if (latest) {
+    if (
+      retry &&
+      (!latest ||
+        latest.status !== 'failed' ||
+        latest.paymentGateway !== payment.paymentGateway)
+    )
+      throw new ConflictException('Payment attempt changed');
+    if (latest && !retry) {
       if (
         latest.status === 'pending' &&
         latest.checkoutUrl &&
@@ -143,7 +172,7 @@ export class InitializePaymentUseCase {
     const attempt = await this.attempts.createPaymentAttempt(merchantId, {
       paymentId: payment.id,
       merchantProviderId: provider.id,
-      attemptNumber: 1,
+      attemptNumber: (latest?.attemptNumber ?? 0) + 1,
       paymentGateway,
       paymentMethod,
       reference: randomUUID(),
@@ -163,6 +192,11 @@ export class InitializePaymentUseCase {
       status: 'pending',
       ...checkout,
     });
-    return { ...result, status: 'pending', checkoutUrl: checkout.checkoutUrl };
+    return {
+      ...result,
+      paymentGateway,
+      status: 'pending',
+      checkoutUrl: checkout.checkoutUrl,
+    };
   }
 }

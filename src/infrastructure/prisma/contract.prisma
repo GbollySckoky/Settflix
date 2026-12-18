@@ -116,6 +116,7 @@ model Merchant {
 
   members     MerchantMember[]
   invitations MerchantInvitation[]
+  settlements Settlement[]
   customers   Customer[]
   payments    Payment[]
   providers      MerchantProvider[]
@@ -210,6 +211,9 @@ model Payment {
   customer        Customer @relation(fields: [customerId], references: [id])
   merchant        Merchant @relation(fields: [merchantId], references: [id])
 
+  refunds Refund[]
+  reconciliations Reconciliation[]
+  settlementItems SettlementItem[]
   paymentAttempts PaymentAttempt[]
 
   paidAt          DateTime?
@@ -348,4 +352,113 @@ model LedgerAccount {
   @@unique([merchantId, id])
   @@index([merchantProviderId])
   @@index([merchantId, type])
+}
+
+enum ReconciliationOutcome {
+  matched
+  mismatch
+  pending
+  unavailable
+  missing_attempt
+}
+
+enum SettlementStatus {
+  pending
+  reported_received
+  discrepancy
+}
+
+model Reconciliation {
+  id                String @id @onCreate(uuid())
+  merchantId        String
+  paymentId         String
+  checkedById       String
+  gateway           PaymentGateway
+  attemptReference  String?
+  paymentStatus     PaymentStatus
+  attemptStatus     PaymentAttemptStatus?
+  expectedAmount    NumericString(10, 2)
+  expectedCurrency  PaymentCurrency
+  gatewayStatus     String?
+  gatewayAmount     NumericString(16, 2)?
+  gatewayCurrency   String?
+  outcome           ReconciliationOutcome
+  reason            String
+  createdAt         DateTime @default(now())
+  payment           Payment @relation(fields: [merchantId, paymentId], references: [merchantId, id], onDelete: Restrict)
+  items             SettlementItem[]
+
+  @@unique([merchantId, paymentId, id])
+  @@index([merchantId, paymentId, createdAt])
+  @@index([merchantId, outcome, createdAt])
+}
+
+model Settlement {
+  id              String @id @onCreate(uuid())
+  merchantId      String
+  createdById     String
+  reference       String
+  gateway         PaymentGateway
+  currency        PaymentCurrency
+  grossAmount     NumericString(16, 2)
+  feeAmount       NumericString(16, 2)
+  netAmount       NumericString(16, 2)
+  status          SettlementStatus @default(pending)
+  receivedAmount  NumericString(16, 2)?
+  reportedAt      DateTime?
+  reportedById    String?
+  createdAt       DateTime @default(now())
+  merchant        Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  items           SettlementItem[]
+
+  @@unique([merchantId, id])
+  @@unique([merchantId, reference])
+  @@index([merchantId, createdAt])
+}
+
+model SettlementItem {
+  id               String @id @onCreate(uuid())
+  merchantId       String
+  paymentId        String
+  reconciliationId String
+  settlementId     String
+  amount           NumericString(10, 2)
+  payment          Payment @relation(fields: [merchantId, paymentId], references: [merchantId, id], onDelete: Restrict)
+  reconciliation   Reconciliation @relation(fields: [merchantId, paymentId, reconciliationId], references: [merchantId, paymentId, id], onDelete: Restrict)
+  settlement       Settlement @relation(fields: [merchantId, settlementId], references: [merchantId, id], onDelete: Restrict)
+
+  @@unique([merchantId, paymentId])
+  @@index([merchantId, settlementId])
+}
+
+enum RefundStatus {
+  submitting
+  pending
+  processed
+  failed
+  unknown
+}
+
+model Refund {
+  id String @id @onCreate(uuid())
+  merchantId String
+  paymentId String
+  requestedById String
+  idempotencyKey String
+  amount NumericString(10, 2)
+  currency PaymentCurrency
+  reason String
+  gateway PaymentGateway
+  attemptReference String
+  transactionReference String?
+  providerRefundId String?
+  status RefundStatus @default(submitting)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+  payment Payment @relation(fields: [merchantId, paymentId], references: [merchantId, id], onDelete: Restrict)
+
+  @@unique([merchantId, idempotencyKey])
+  @@unique([gateway, providerRefundId])
+  @@index([merchantId, paymentId])
+  @@index([merchantId, createdAt])
 }

@@ -68,3 +68,25 @@ export abstract class GatewayHttp {
     }
   }
 }
+
+export function identifier(value: unknown) {
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0)
+    return String(value);
+  return field(value);
+}
+export function refundResult(
+  id: unknown,
+  status: unknown,
+  processed: string[],
+  failed: string[],
+) {
+  const state = field(status).toLowerCase();
+  return {
+    providerRefundId: identifier(id),
+    status: processed.includes(state)
+      ? ('processed' as const)
+      : failed.includes(state)
+        ? ('failed' as const)
+        : ('pending' as const),
+  };
+}
