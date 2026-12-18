@@ -1,3 +1,4 @@
+import { appendAudit } from '../../audit-log/infrastructure/append-audit.js';
 import { Injectable, ConflictException } from '@nestjs/common';
 import { Page, pageBounds } from '../../../common/pagination.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
@@ -32,13 +33,22 @@ export class PrismaReconciliationRepository extends ReconciliationRepository {
         throw new ConflictException(
           'Payment changed during verification. Run reconciliation again.',
         );
-      return Reconciliation.create({
+      const saved = await Reconciliation.create({
         ...check,
         gateway: payment.paymentGateway,
         paymentStatus: payment.status,
         expectedCurrency: payment.currency,
         attemptStatus: attempt?.status ?? null,
       });
+      await appendAudit(tx, {
+        merchantId,
+        actorType: 'user',
+        actorId: check.checkedById,
+        action: 'reconciliation.checked',
+        resourceId: saved.id,
+        current: saved.outcome,
+      });
+      return saved;
     });
   }
   async list(

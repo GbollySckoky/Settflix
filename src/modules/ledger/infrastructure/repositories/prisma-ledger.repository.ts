@@ -1,3 +1,4 @@
+import { appendAudit } from '../../../audit-log/infrastructure/append-audit.js';
 import {
   Injectable,
   ConflictException,
@@ -23,8 +24,9 @@ export class PrismaLedgerRepository extends LedgerRepository {
   async createAccount(
     merchantId: string,
     { name, code, type, currency, merchantProviderId }: CreateAccount,
+    userId: string,
   ) {
-    const { MerchantProvider, LedgerAccount } = this.prisma.db.orm.public;
+    const { MerchantProvider } = this.prisma.db.orm.public;
     if (
       merchantProviderId &&
       !(await MerchantProvider.where({
@@ -34,13 +36,24 @@ export class PrismaLedgerRepository extends LedgerRepository {
     )
       throw new NotFoundException('Provider not found');
     try {
-      return await LedgerAccount.create({
-        merchantId,
-        name: name.trim(),
-        code: code.trim(),
-        type,
-        currency,
-        merchantProviderId,
+      return await this.prisma.db.transaction(async (tx) => {
+        const account = await tx.orm.public.LedgerAccount.create({
+          merchantId,
+          name: name.trim(),
+          code: code.trim(),
+          type,
+          currency,
+          merchantProviderId,
+        });
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'user',
+          actorId: userId,
+          action: 'ledger.account_created',
+          resourceId: account.id,
+          current: type,
+        });
+        return account;
       });
     } catch (error) {
       if (isUniqueViolation(error))

@@ -42,7 +42,9 @@ function setup() {
     create: vi.fn().mockResolvedValue(row),
     update: vi.fn(),
   };
-  const orm = { public: { Payment, PaymentAttempt } };
+  const orm = {
+    public: { AuditLog: { create: vi.fn() }, Payment, PaymentAttempt },
+  };
   const prisma = {
     db: { orm, transaction: vi.fn(async (callback) => callback({ orm })) },
   };

@@ -1,3 +1,4 @@
+import { appendAudit } from '../../../audit-log/infrastructure/append-audit.js';
 import {
   Page,
   pageBounds,
@@ -64,6 +65,13 @@ export class PrismaMerchantRepository extends MerchantRepository {
         await User.whereUnique({ id: user.id }).update({
           firstMerchantEligible: false,
         });
+      await appendAudit(tx, {
+        merchantId: merchant.id,
+        actorType: 'user',
+        actorId: user.id,
+        action: 'merchant.created',
+        resourceId: merchant.id,
+      });
       return { id: merchant.id, businessName: merchant.businessName };
     });
   }
@@ -101,6 +109,14 @@ export class PrismaMerchantRepository extends MerchantRepository {
         status: 'PENDING',
       }).updateAll({ status: 'REVOKED' });
       const { id, expiresAt } = await MerchantInvitation.create(data);
+      await appendAudit(tx, {
+        merchantId,
+        actorType: 'user',
+        actorId: invitedById,
+        action: 'invitation.created',
+        resourceId: id,
+        current: data.role,
+      });
       return { id, expiresAt };
     });
   }
@@ -150,6 +166,14 @@ export class PrismaMerchantRepository extends MerchantRepository {
       await MerchantInvitation.whereUnique({ id: invite.id }).update({
         status: 'ACCEPTED',
         acceptedAt: new Date(),
+      });
+      await appendAudit(tx, {
+        merchantId,
+        actorType: 'user',
+        actorId: userId,
+        action: 'invitation.accepted',
+        resourceId: invite.id,
+        current: role,
       });
       return { merchantId, role };
     });

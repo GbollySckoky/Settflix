@@ -1,3 +1,4 @@
+import { configuredMailModule } from '../../infrastructure/mail/mail.module.js';
 import { Module } from '@nestjs/common';
 import { PaymentModule } from '../payment/payment.module.js';
 import { PrismaModule } from '../../infrastructure/database/prisma.module.js';
@@ -7,7 +8,7 @@ import { SettlementRepository } from './domain/settlement.js';
 import { PrismaSettlementRepository } from './infrastructure/prisma-settlement.repository.js';
 import { SettlementController } from './presentation/settlement.controller.js';
 @Module({
-  imports: [PrismaModule, PaymentModule, MerchantModule],
+  imports: [configuredMailModule, PrismaModule, PaymentModule, MerchantModule],
   controllers: [SettlementController],
   providers: [
     SettlementService,

@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
+    "AuditLog": {
+      "model": "AuditLog",
+      "namespace": "public"
+    },
     "Customer": {
       "model": "Customer",
       "namespace": "public"
@@ -416,6 +420,127 @@
           }
         },
         "models": {
+          "AuditLog": {
+            "fields": {
+              "action": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "actorId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "actorType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "current": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "previous": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "resourceId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "action": {
+                  "column": "action"
+                },
+                "actorId": {
+                  "column": "actorId"
+                },
+                "actorType": {
+                  "column": "actorType"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "current": {
+                  "column": "current"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "previous": {
+                  "column": "previous"
+                },
+                "resourceId": {
+                  "column": "resourceId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AuditLog"
+            }
+          },
           "Customer": {
             "fields": {
               "createdAt": {
@@ -1104,6 +1229,21 @@
               }
             },
             "relations": {
+              "auditLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "AuditLog",
+                  "namespace": "public"
+                }
+              },
               "createdBy": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -3293,6 +3433,137 @@
       "public": {
         "entries": {
           "table": {
+            "AuditLog": {
+              "columns": {
+                "action": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "actorId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "actorType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "current": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "previous": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "resourceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "AuditLog_merchantId_idx_ee13c67b"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "action"
+                  ],
+                  "name": "AuditLog_merchantId_action_idx_a19eac91",
+                  "prefix": "AuditLog_merchantId_action_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "actorId"
+                  ],
+                  "name": "AuditLog_merchantId_actorId_idx_f0aae096",
+                  "prefix": "AuditLog_merchantId_actorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "createdAt",
+                    "id"
+                  ],
+                  "name": "AuditLog_merchantId_createdAt_id_idx_edbfdbfb",
+                  "prefix": "AuditLog_merchantId_createdAt_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "AuditLog_merchantId_idx_ee13c67b",
+                  "prefix": "AuditLog_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "resourceId"
+                  ],
+                  "name": "AuditLog_merchantId_resourceId_idx_8b881d23",
+                  "prefix": "AuditLog_merchantId_resourceId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Customer": {
               "columns": {
                 "createdAt": {
@@ -5999,12 +6270,23 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "74c7551aa717e6a9a82312041e85a819b84f731e28ca39ac64cc8032308a3ff9"
+    "storageHash": "f8d64d4f1e5c6d6c5181fa1f4ec4ed905fd03a38d4e7988c129da16199d7bfaf"
   },
   "execution": {
-    "executionHash": "9df1cc56742841480c17bc598eeeb7a362f197200b8a1350614d808a961002c2",
+    "executionHash": "9024de36758540ad9e35a83c4d6a3adb715247ae4c1098e9d8f5c8f6f68bac3f",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AuditLog",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv4",

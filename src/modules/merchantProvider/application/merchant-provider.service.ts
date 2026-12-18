@@ -20,7 +20,7 @@ export class MerchantProviderService {
   }
   async register(userId: string, merchantId: string, provider: PaymentGateway) {
     await this.check(userId, merchantId, true);
-    return this.providers.connect(merchantId, provider);
+    return this.providers.connect(merchantId, provider, userId);
   }
   async setActive(
     userId: string,
@@ -29,6 +29,6 @@ export class MerchantProviderService {
     isActive: boolean,
   ) {
     await this.check(userId, merchantId, true);
-    return this.providers.setActive(merchantId, id, isActive);
+    return this.providers.setActive(merchantId, id, isActive, userId);
   }
 }

@@ -1,3 +1,5 @@
+import { TransactionMail } from '../../../infrastructure/mail/transaction-mail.js';
+import { SETTLEMENT_MAIL } from '../../../infrastructure/mail/mail.queue.js';
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PaymentAccess } from '../../payment/application/payment-access.js';
 import { MerchantRole } from '../../merchant/domain/enum/merchant.role.js';
@@ -7,6 +9,7 @@ import type { Pagination } from '../../../common/pagination.js';
 @Injectable()
 export class SettlementService {
   constructor(
+    private readonly notifications: TransactionMail,
     private readonly access: PaymentAccess,
     private readonly merchants: MerchantRepository,
     private readonly settlements: SettlementRepository,
@@ -18,11 +21,31 @@ export class SettlementService {
   }
   async create(userId: string, merchantId: string, input: BatchInput) {
     await this.checkWrite(userId, merchantId);
-    return this.settlements.create(merchantId, userId, input);
+    const batch = await this.settlements.create(merchantId, userId, input);
+    await this.notifications.notify({
+      kind: SETTLEMENT_MAIL,
+      merchantId,
+      id: batch.id,
+      status: 'pending',
+    });
+    return batch;
   }
   async report(userId: string, merchantId: string, id: string, amount: string) {
     await this.checkWrite(userId, merchantId);
-    return this.settlements.report(merchantId, userId, id, amount);
+    const { batch, changed } = await this.settlements.report(
+      merchantId,
+      userId,
+      id,
+      amount,
+    );
+    if (changed)
+      await this.notifications.notify({
+        kind: SETTLEMENT_MAIL,
+        merchantId,
+        id,
+        status: batch.status,
+      });
+    return batch;
   }
   async list(userId: string, merchantId: string, filters: Pagination) {
     await this.access.check(userId, merchantId);

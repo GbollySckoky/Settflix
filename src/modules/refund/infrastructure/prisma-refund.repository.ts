@@ -1,3 +1,4 @@
+import { appendAudit } from '../../audit-log/infrastructure/append-audit.js';
 import {
   ConflictException,
   NotFoundException,
@@ -91,6 +92,14 @@ export class PrismaRefundRepository extends RefundRepository {
           attemptReference: attempt.reference,
           transactionReference: attempt.providerReference,
         });
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'user',
+          actorId: userId,
+          action: 'refund.requested',
+          resourceId: refund.id,
+          current: 'submitting',
+        });
         return { created: true, refund };
       });
     } catch (error) {
@@ -127,7 +136,8 @@ export class PrismaRefundRepository extends RefundRepository {
       const query = tx.orm.public.Refund.where({ merchantId, id });
       const current = await query.forUpdate().first();
       if (!current) throw new NotFoundException('Refund not found');
-      if (['processed', 'failed'].includes(current.status)) return current;
+      if (['processed', 'failed'].includes(current.status))
+        return { refund: current, changed: false };
       if (
         current.providerRefundId &&
         current.providerRefundId !== update.providerRefundId
@@ -135,7 +145,16 @@ export class PrismaRefundRepository extends RefundRepository {
         throw new ConflictException('Refund identifier mismatch');
       const saved = await query.update({ ...update });
       if (!saved) throw new NotFoundException('Refund not found');
-      return saved;
+      if (current.status !== saved.status)
+        await appendAudit(tx, {
+          merchantId,
+          actorType: saved.status === 'unknown' ? 'system' : 'gateway',
+          action: 'refund.status',
+          resourceId: id,
+          previous: current.status,
+          current: saved.status,
+        });
+      return { refund: saved, changed: current.status !== saved.status };
     });
   }
 }

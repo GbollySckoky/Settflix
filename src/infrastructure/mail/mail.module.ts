@@ -1,3 +1,8 @@
+import { PrismaModule } from '../database/prisma.module.js';
+import { PaymentMailer } from './payment-mailer.js';
+import { RefundMailer } from './refund-mailer.js';
+import { SettlementMailer } from './settlement-mailer.js';
+import { TransactionMail } from './transaction-mail.js';
 import { Module, type DynamicModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
@@ -6,9 +11,15 @@ import { MailProcessor } from './mail.processor.js';
 import { MailService } from './mail.service.js';
 
 @Module({
-  imports: [ConfigModule],
-  providers: [MailService],
-  exports: [MailService],
+  imports: [ConfigModule, PrismaModule],
+  providers: [
+    MailService,
+    TransactionMail,
+    PaymentMailer,
+    RefundMailer,
+    SettlementMailer,
+  ],
+  exports: [MailService, TransactionMail],
 })
 export class MailModule {
   static register(redisUrl = process.env.REDIS_URL?.trim()): DynamicModule {
@@ -25,3 +36,6 @@ export class MailModule {
     };
   }
 }
+
+// Share a single queue and processor across every feature module.
+export const configuredMailModule = MailModule.register();

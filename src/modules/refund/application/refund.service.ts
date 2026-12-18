@@ -1,3 +1,6 @@
+import { TransactionMail } from '../../../infrastructure/mail/transaction-mail.js';
+import { REFUND_MAIL } from '../../../infrastructure/mail/mail.queue.js';
+import type { RefundResponse } from '../../gateway/domain/payment-gateway.port.js';
 import {
   Injectable,
   ForbiddenException,
@@ -17,6 +20,7 @@ import {
 @Injectable()
 export class RefundService {
   constructor(
+    private readonly notifications: TransactionMail,
     private readonly merchants: MerchantRepository,
     private readonly access: PaymentAccess,
     private readonly refunds: RefundRepository,
@@ -46,14 +50,18 @@ export class RefundService {
       response = await adapter.refund(refund);
     } catch (error) {
       // Never re-submit when the provider may already have accepted this refund.
-      const saved = await this.refunds.update(merchantId, refund.id, {
-        status: 'unknown',
-        providerRefundId: null,
-      });
+      const { refund: saved } = await this.refunds.update(
+        merchantId,
+        refund.id,
+        {
+          status: 'unknown',
+          providerRefundId: null,
+        },
+      );
       if (error instanceof BadGatewayException) return saved;
       throw error;
     }
-    return this.refunds.update(merchantId, refund.id, response);
+    return this.save(merchantId, refund.id, response);
   }
   async refresh(userId: string, merchantId: string, id: string) {
     await this.access.check(userId, merchantId);
@@ -71,7 +79,25 @@ export class RefundService {
       .refundStatus(refund, remoteId);
     if (response.providerRefundId !== remoteId)
       throw new BadGatewayException('Refund identifier mismatch');
-    return this.refunds.update(merchantId, id, response);
+    return this.save(merchantId, id, response);
+  }
+  private async save(merchantId: string, id: string, response: RefundResponse) {
+    const { refund, changed } = await this.refunds.update(
+      merchantId,
+      id,
+      response,
+    );
+    if (
+      changed &&
+      (refund.status === 'processed' || refund.status === 'failed')
+    )
+      await this.notifications.notify({
+        kind: REFUND_MAIL,
+        merchantId,
+        id,
+        status: refund.status,
+      });
+    return refund;
   }
   async get(userId: string, merchantId: string, id: string) {
     await this.access.check(userId, merchantId);

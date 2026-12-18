@@ -1,3 +1,4 @@
+import { appendAudit } from '../../audit-log/infrastructure/append-audit.js';
 import {
   ConflictException,
   Injectable,
@@ -104,6 +105,14 @@ export class PrismaSettlementRepository extends SettlementRepository {
             merchantId,
             settlementId: batch.id,
           });
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'user',
+          actorId: userId,
+          action: 'settlement.created',
+          resourceId: batch.id,
+          current: 'pending',
+        });
         return batch;
       });
     } catch (error) {
@@ -124,7 +133,7 @@ export class PrismaSettlementRepository extends SettlementRepository {
           batch.receivedAmount !== null &&
           cents(batch.receivedAmount) === cents(amount)
         )
-          return batch;
+          return { batch, changed: false };
         throw new ConflictException('Receipt already recorded');
       }
       const updated = await query.update({
@@ -137,7 +146,16 @@ export class PrismaSettlementRepository extends SettlementRepository {
             : 'discrepancy',
       });
       if (!updated) throw new NotFoundException('Settlement not found');
-      return updated;
+      await appendAudit(tx, {
+        merchantId,
+        actorType: 'user',
+        actorId: userId,
+        action: 'settlement.receipt',
+        resourceId: id,
+        previous: batch.status,
+        current: updated.status,
+      });
+      return { batch: updated, changed: true };
     });
   }
   async list(merchantId: string, filters: Pagination) {

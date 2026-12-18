@@ -16,7 +16,7 @@ export abstract class PaymentAttemptRepository {
   abstract recordGatewayResult(
     merchantId: string,
     result: GatewayUpdate,
-  ): Promise<void>;
+  ): Promise<boolean>;
   abstract createPaymentAttempt(
     merchantId: string,
     data: CreatePaymentAttempt,
