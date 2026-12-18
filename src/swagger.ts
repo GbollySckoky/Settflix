@@ -38,6 +38,10 @@ export function createApiDocument(app: INestApplication) {
       'Refunds',
       'Full and partial refunds through the original payment gateway',
     )
+    .addTag(
+      'Audit logs',
+      'Owner-only history of committed merchant and payment changes',
+    )
     .addTag('Ledger', 'Financial ledger management')
     .addBearerAuth({
       type: 'http',

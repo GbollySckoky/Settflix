@@ -1,3 +1,4 @@
+import { TransactionMail } from './transaction-mail.js';
 import { Test } from '@nestjs/testing';
 import { UnrecoverableError } from 'bullmq';
 import { expect, it, vi } from 'vitest';
@@ -15,6 +16,7 @@ async function setup() {
   const module = await Test.createTestingModule({
     providers: [
       MailProcessor,
+      { provide: TransactionMail, useValue: {} },
       { provide: MailService, useValue: { deliverVerificationEmail } },
     ],
   }).compile();

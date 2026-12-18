@@ -1,3 +1,4 @@
+import { AuditLogModule } from './modules/audit-log/audit-log.module.js';
 import { RefundModule } from './modules/refund/refund.module.js';
 import { ReconciliationModule } from './modules/reconciliation/reconciliation.module.js';
 import { SettlementModule } from './modules/settlement/settlement.module.js';
@@ -23,6 +24,7 @@ import { PrismaModule } from './infrastructure/database/prisma.module.js';
     PaymentModule,
     RefundModule,
     LedgerModule,
+    AuditLogModule,
     ReconciliationModule,
     SettlementModule,
     WebhookModule.register(),

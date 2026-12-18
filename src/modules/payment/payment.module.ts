@@ -1,3 +1,4 @@
+import { configuredMailModule } from '../../infrastructure/mail/mail.module.js';
 import { GatewayModule } from '../gateway/gateway.module.js';
 import { VerifyPaymentUseCase } from './application/use-cases/verify-payment.use-case.js';
 import { PaymentAccess } from './application/payment-access.js';
@@ -22,6 +23,7 @@ import { PrismaPaymentRepository } from './infrastructure/repositories/prisma-pa
 
 @Module({
   imports: [
+    configuredMailModule,
     GatewayModule,
     CustomerModule,
     JwtModule.registerAsync({

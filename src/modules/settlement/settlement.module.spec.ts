@@ -1,3 +1,4 @@
+import { TransactionMail } from '../../infrastructure/mail/transaction-mail.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -22,12 +23,20 @@ it('enforces read and write roles, validates batches and publishes all routes', 
   const settlements = {
     create: vi.fn().mockResolvedValue({ id }),
     list: vi.fn(),
-    report: vi.fn(),
+    report: vi
+      .fn()
+      .mockResolvedValue({
+        batch: { id, status: 'reported_received' },
+        changed: true,
+      }),
   };
   const checks = { list: vi.fn() };
+  const notify = vi.fn();
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ConfigService)
     .useValue(new ConfigService({ JWT_SECRET_KEY: key }))
+    .overrideProvider(TransactionMail)
+    .useValue({ notify })
     .overrideProvider(MailService)
     .useValue({})
     .overrideProvider(PrismaService)
@@ -94,6 +103,18 @@ it('enforces read and write roles, validates batches and publishes all routes', 
       .set('Authorization', auth)
       .send({ receivedAmount: '10.50' })
       .expect(200);
+    expect(notify).toHaveBeenCalledWith({
+      kind: 'settlement-email',
+      merchantId,
+      id,
+      status: 'pending',
+    });
+    expect(notify).toHaveBeenCalledWith({
+      kind: 'settlement-email',
+      merchantId,
+      id,
+      status: 'reported_received',
+    });
     expect(settlements.report).toHaveBeenCalledWith(
       merchantId,
       'actor',

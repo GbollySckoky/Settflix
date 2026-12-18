@@ -1,3 +1,5 @@
+import { isEmail } from 'class-validator';
+import type { MailMessage } from './mail.queue.js';
 // adds jobs to the queue.
 import {
   Injectable,
@@ -18,6 +20,7 @@ import {
 export class MailService {
   private readonly resend: Resend;
   private readonly authFromEmail: string;
+  private readonly fromEmail: string;
 
   constructor(
     config: ConfigService,
@@ -33,6 +36,9 @@ export class MailService {
       config.getOrThrow<string>('RESEND_FROM_EMAIL').trim();
     if (!sender) throw new Error('Resend sender address is empty');
     this.authFromEmail = sender.replace(/^<([^<>]+)>$/, '$1');
+    this.fromEmail = (
+      config.get<string>('RESEND_FROM_EMAIL')?.trim() || this.authFromEmail
+    ).replace(/^<([^<>]+)>$/, '$1');
     this.resend = new Resend(apiKey);
   }
 
@@ -62,6 +68,22 @@ export class MailService {
     if (error)
       throw new ServiceUnavailableException(
         'Verification email delivery failed',
+      );
+  }
+
+  async deliverMessage(
+    { email, subject, text }: MailMessage,
+    idempotencyKey: string,
+  ) {
+    if (!isEmail(email) || /[\r\n]/.test(email + subject))
+      throw new ServiceUnavailableException('Invalid transactional email');
+    const { error } = await this.resend.emails.send(
+      { from: this.fromEmail, to: email, subject, text },
+      { idempotencyKey },
+    );
+    if (error)
+      throw new ServiceUnavailableException(
+        'Transaction email delivery failed',
       );
   }
 }

@@ -1,3 +1,5 @@
+import { TransactionMail } from '../../../../infrastructure/mail/transaction-mail.js';
+import { PAYMENT_MAIL } from '../../../../infrastructure/mail/mail.queue.js';
 import {
   ConflictException,
   Injectable,
@@ -14,6 +16,7 @@ import { minor } from '../../../gateway/domain/amount.js';
 @Injectable()
 export class VerifyPaymentUseCase {
   constructor(
+    private readonly notifications: TransactionMail,
     private readonly sessions: CheckoutSessionService,
     private readonly payments: PaymentRepository,
     private readonly attempts: PaymentAttemptRepository,
@@ -88,7 +91,7 @@ export class VerifyPaymentUseCase {
       throw new ConflictException(
         'Gateway payment details do not match this order',
       );
-    await this.attempts.recordGatewayResult(merchantId, {
+    const changed = await this.attempts.recordGatewayResult(merchantId, {
       paymentId,
       attemptId: attempt.id,
       status: verification.status,
@@ -97,6 +100,13 @@ export class VerifyPaymentUseCase {
           ? verification.providerReference
           : (providerReference ?? attempt.reference),
     });
+    if (changed)
+      await this.notifications.notify({
+        kind: PAYMENT_MAIL,
+        merchantId,
+        id: attempt.id,
+        status: verification.status,
+      });
     return { reference, status: verification.status };
   }
 }

@@ -1,3 +1,4 @@
+import { TransactionMail } from '../../infrastructure/mail/transaction-mail.js';
 import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'node:crypto';
@@ -42,15 +43,18 @@ it('authenticates raw callbacks and verifies stored payments independently of th
   const attempts = {
     findWebhookTarget: vi.fn().mockResolvedValue(target),
     getLatestPaymentAttempt: vi.fn(),
-    recordGatewayResult: vi.fn(),
+    recordGatewayResult: vi.fn().mockResolvedValue(true),
   };
   const payments = { getTransactionDetails: vi.fn() };
   const verify = vi.fn();
+  const notify = vi.fn();
   const module = await Test.createTestingModule({
     imports: [WebhookModule.register('')],
   })
     .overrideProvider(ConfigService)
     .useValue(config)
+    .overrideProvider(TransactionMail)
+    .useValue({ notify })
     .overrideProvider(MailService)
     .useValue({})
     .overrideProvider(PrismaService)
@@ -160,6 +164,7 @@ it('authenticates raw callbacks and verifies stored payments independently of th
       });
       await send().expect(200);
     }
+    expect(notify).toHaveBeenCalledTimes(3);
     expect(attempts.recordGatewayResult).toHaveBeenCalledTimes(3);
     verify.mockResolvedValueOnce({ ...success, minorAmount: 1 });
     await pay().expect(409);
