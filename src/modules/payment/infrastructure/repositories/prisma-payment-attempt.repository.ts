@@ -122,6 +122,26 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
     });
   }
 
+  async findWebhookTarget(gateway: PaymentGateway, reference: string) {
+    const { PaymentAttempt, Payment } = this.prisma.db.orm.public;
+    const attempt = await PaymentAttempt.where({
+      paymentGateway: gateway,
+      reference,
+    })
+      .select('paymentId')
+      .first();
+    if (!attempt) return null;
+    const payment = await Payment.where({
+      id: attempt.paymentId,
+      paymentGateway: gateway,
+    })
+      .select('merchantId')
+      .first();
+    return payment
+      ? { merchantId: payment.merchantId, paymentId: attempt.paymentId }
+      : null;
+  }
+
   async findAttemptByReference(merchantId: string, reference: string) {
     const row = await this.forMerchant(merchantId).where({ reference }).first();
     return row ? details(row) : null;

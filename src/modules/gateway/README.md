@@ -17,7 +17,7 @@ All routes below use POST under /merchants/{merchantId}/payments.
 - On return, send only checkoutToken to /verify. The server queries the provider. Use /status with the same body to read local state without a provider call. The redirect alone does not establish payment success.
 - If the token expires, an authorized merchant can issue a fresh one using the exact original order. An unresolved initialization without a URL blocks a second attempt. Check the provider before taking further action. Monnify needs the returned transaction reference for verification, so a lost initialization response can require manual reconciliation.
 
-There is no automatic webhook processing, retry routing or ledger posting in this flow.
+Inbound payment webhooks are documented in ../webhook/README.md. Automatic retry routing and ledger posting are still pending.
 
 ## Provider references
 

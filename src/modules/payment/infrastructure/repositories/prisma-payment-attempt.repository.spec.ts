@@ -217,3 +217,29 @@ it('persists payment and attempt success together and prevents stale writes', as
   ).rejects.toThrow();
   expect(Payment.update).toHaveBeenCalledTimes(1);
 });
+
+it('resolves a webhook merchant only through its gateway and attempt reference', async () => {
+  const { repo, attempts, Payment } = setup();
+  const select = vi.fn().mockReturnValue(Payment);
+  Object.assign(Payment, { select });
+  attempts.first
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ paymentId: 'p1' });
+  Payment.first.mockResolvedValue({ merchantId: 'm1' });
+  expect(
+    await repo.findWebhookTarget(PaymentGateway.MONNIFY, 'ref'),
+  ).toBeNull();
+  expect(Payment.where).not.toHaveBeenCalled();
+  expect(await repo.findWebhookTarget(PaymentGateway.PAYSTACK, 'ref')).toEqual({
+    merchantId: 'm1',
+    paymentId: 'p1',
+  });
+  expect(attempts.where).toHaveBeenCalledWith({
+    paymentGateway: 'paystack',
+    reference: 'ref',
+  });
+  expect(Payment.where).toHaveBeenCalledWith({
+    paymentGateway: 'paystack',
+    id: 'p1',
+  });
+});

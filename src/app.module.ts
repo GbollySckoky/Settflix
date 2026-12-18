@@ -1,3 +1,4 @@
+import { WebhookModule } from './modules/webhook/webhook.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
 import { LedgerModule } from './modules/ledger/ledger.module.js';
 import { MerchantProviderModule } from './modules/merchantProvider/merchant-provider.module.js';
@@ -18,6 +19,7 @@ import { PrismaModule } from './infrastructure/database/prisma.module.js';
     MerchantProviderModule,
     PaymentModule,
     LedgerModule,
+    WebhookModule.register(),
   ],
   controllers: [AppController],
   providers: [AppService],

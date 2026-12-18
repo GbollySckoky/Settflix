@@ -28,6 +28,7 @@ export function createApiDocument(app: INestApplication) {
       'Payments',
       'Guest checkout, gateway verification and merchant transaction history',
     )
+    .addTag('Webhooks', 'Signed payment notifications from payment gateways')
     .addTag('Ledger', 'Financial ledger management')
     .addBearerAuth({
       type: 'http',
