@@ -4,9 +4,12 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import type { Pagination } from '../../../common/pagination.js';
 import {
   AdminRepository,
   type Directory,
+  type MerchantFilters,
+  type MerchantAccountStatus,
   type Records,
   type Reconciliations,
   type Transactions,
@@ -29,8 +32,19 @@ export class AdminService {
     if (!row) throw new NotFoundException('User not found');
     return row;
   }
-  merchants(filters: Directory) {
+  merchants(filters: MerchantFilters) {
     return this.repo.merchants(filters);
+  }
+  async merchantMembers(id: string, filters: Pagination) {
+    await this.merchant(id);
+    return this.repo.merchantMembers(id, filters);
+  }
+  setMerchantStatus(
+    id: string,
+    status: MerchantAccountStatus,
+    actorId: string,
+  ) {
+    return this.repo.setMerchantStatus(id, status, actorId);
   }
   async merchant(id: string) {
     const row = await this.repo.merchant(id);

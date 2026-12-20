@@ -115,7 +115,13 @@ model User {
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
 }
 
+enum MerchantAccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
 model Merchant {
+  status MerchantAccountStatus @default(ACTIVE)
   id           String @id @onCreate(uuid())
   businessName String
   website      String

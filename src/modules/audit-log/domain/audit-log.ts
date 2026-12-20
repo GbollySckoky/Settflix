@@ -2,6 +2,8 @@ import type { Page, Pagination } from '../../../common/pagination.js';
 
 export const actions = [
   'merchant.created',
+  'merchant.suspended',
+  'merchant.reactivated',
   'invitation.created',
   'invitation.accepted',
   'provider.connected',

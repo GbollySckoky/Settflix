@@ -17,6 +17,7 @@ import { MerchantRepository } from '../merchant/domain/repository/merchant.repos
 import { AppModule } from '../../app.module.js';
 
 it('authorizes guest payment initialization and handles retries including concurrent inserts', async () => {
+  const canAcceptPayments = vi.fn().mockResolvedValue(true);
   const merchantId = '550e8400-e29b-41d4-a716-446655440000';
   const body = {
     customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -105,7 +106,7 @@ it('authorizes guest payment initialization and handles retries including concur
     .overrideProvider(PrismaService)
     .useValue({ db })
     .overrideProvider(MerchantRepository)
-    .useValue({ getMemberRole })
+    .useValue({ getMemberRole, canAcceptPayments })
     .compile();
   const app = module.createNestApplication();
   app.useGlobalPipes(new CustomValidationPipe());
@@ -135,6 +136,15 @@ it('authorizes guest payment initialization and handles retries including concur
     await api.get(base).expect(401);
     await api.get(base).set('Authorization', auth).expect(403);
     getMemberRole.mockResolvedValue(MerchantRole.OWNER);
+    canAcceptPayments.mockResolvedValue(false);
+    await issue().expect(403);
+    for (const route of ['/initialize', '/retry'])
+      await api
+        .post(base + route)
+        .send({})
+        .expect(403);
+    expect(canAcceptPayments).toHaveBeenCalledWith(merchantId);
+    canAcceptPayments.mockResolvedValue(true);
     await issue({ customerId }).expect(400);
     const customer = {
       email: 'Sam@Example.com',
