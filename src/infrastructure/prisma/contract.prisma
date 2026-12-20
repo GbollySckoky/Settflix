@@ -72,6 +72,13 @@ enum LedgerAccountType {
   EXPENSE
 }
 
+enum PlatformRole {
+  SUPER_ADMIN
+  ADMIN
+  FINANCE
+  SUPPORT
+}
+
 enum LedgerDirection {
   DEBIT
   CREDIT
@@ -99,9 +106,10 @@ model User {
   verificationAttempts Int   @default(0)
   verificationCodeExpiresAt DateTime
 
-  memberships     MerchantMember[]
-  sentInvitations MerchantInvitation[]
-  createdMerchants Merchant[] @relation("MerchantCreator")
+  memberships       MerchantMember[]
+  sentInvitations   MerchantInvitation[]
+  createdMerchants  Merchant[] @relation("MerchantCreator")
+  platformAdmin     PlatformAdmin?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
@@ -173,6 +181,18 @@ model MerchantInvitation {
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
 
   @@index([merchantId, email])
+}
+
+model PlatformAdmin {
+  id        String       @id @onCreate(uuid())
+  userId    String       @unique
+  role      PlatformRole
+  isActive  Boolean      @default(true)
+
+  user      User         @relation(fields: [userId], references: [id])
+
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @onCreate(now()) @onUpdate(now())
 }
 
 model Customer {
