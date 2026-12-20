@@ -34,6 +34,7 @@ export interface UserSummary {
   lastName: string;
   email: string;
   emailVerified: boolean;
+  isSuspended: boolean;
   createdAt: Date;
 }
 export const merchantStatuses = ['ACTIVE', 'SUSPENDED'] as const;
@@ -128,7 +129,17 @@ export interface Reconciliations extends Records {
   outcome?: (typeof outcomes)[number];
 }
 export abstract class AdminRepository {
-  abstract activeRole(userId: string): Promise<PlatformRole | null>;
+  abstract staffLogin(email: string): Promise<{
+    id: string;
+    role: PlatformRole;
+    emailVerified: boolean;
+    isActive: boolean;
+    passwordHash: string | null;
+    updatedAt: Date;
+  } | null>;
+  abstract activeStaff(
+    id: string,
+  ): Promise<{ role: PlatformRole; email: string; version: number } | null>;
   abstract overview(): Promise<Overview>;
   abstract users(filters: Directory): Promise<Page<UserSummary>>;
   abstract user(id: string): Promise<UserSummary | null>;

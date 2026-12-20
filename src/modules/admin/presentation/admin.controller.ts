@@ -51,6 +51,7 @@ const users: SchemaObject = {
     lastName: str,
     email: str,
     emailVerified: { type: 'boolean' },
+    isSuspended: { type: 'boolean' },
     createdAt: date,
   },
 };
@@ -228,9 +229,9 @@ export class AdminController {
   @detail(merchants)
   suspend(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: { user: { userId: string } },
+    @Req() req: { user: { adminId: string } },
   ) {
-    return this.admin.setMerchantStatus(id, 'SUSPENDED', req.user.userId);
+    return this.admin.setMerchantStatus(id, 'SUSPENDED', req.user.adminId);
   }
 
   @Header('Cache-Control', 'no-store')
@@ -240,9 +241,9 @@ export class AdminController {
   @detail(merchants)
   reactivate(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: { user: { userId: string } },
+    @Req() req: { user: { adminId: string } },
   ) {
-    return this.admin.setMerchantStatus(id, 'ACTIVE', req.user.userId);
+    return this.admin.setMerchantStatus(id, 'ACTIVE', req.user.adminId);
   }
 
   @Header('Cache-Control', 'no-store')

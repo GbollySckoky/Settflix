@@ -1,3 +1,4 @@
+import { SessionAccess } from '../auth/application/session-access.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -44,6 +45,8 @@ it('enforces merchant access, validates input and delegates customer routes', as
     .useValue(new ConfigService({ JWT_SECRET_KEY: key }))
     .overrideProvider(MailService)
     .useValue({})
+    .overrideProvider(SessionAccess)
+    .useValue({ valid: async () => true })
     .overrideProvider(PrismaService)
     .useValue({})
     .overrideProvider(CustomerRepository)

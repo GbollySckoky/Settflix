@@ -58,9 +58,12 @@ export class AdminAuthController {
     summary: 'Get current staff identity and live platform role',
   })
   me(
-    @Req() req: { user: { userId: string; role: PlatformRole; email: string } },
+    @Req()
+    req: {
+      user: { adminId: string; role: PlatformRole; email: string };
+    },
   ) {
-    const { userId, email, role } = req.user;
-    return { userId, email, role };
+    const { adminId, email, role } = req.user;
+    return { adminId, email, role };
   }
 }

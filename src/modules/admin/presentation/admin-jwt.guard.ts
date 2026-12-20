@@ -14,10 +14,10 @@ export class AdminJwtGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext) {
     const req = ctx
       .switchToHttp()
-      .getRequest<Request & { user: { userId: string } }>();
+      .getRequest<Request & { user: { adminId: string } }>();
     const token = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
     if (!token) throw new UnauthorizedException();
-    req.user = { userId: await this.auth.verify(token) };
+    req.user = await this.auth.verify(token);
     return true;
   }
 }

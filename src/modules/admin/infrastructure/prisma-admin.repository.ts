@@ -26,13 +26,33 @@ export class PrismaAdminRepository extends AdminRepository {
   constructor(private readonly prisma: PrismaService) {
     super();
   }
-  async activeRole(userId: string) {
+  async staffLogin(email: string) {
+    return (
+      (await this.prisma.db.orm.public.PlatformAdmin.whereUnique({ email })
+        .select(
+          'id',
+          'role',
+          'emailVerified',
+          'isActive',
+          'passwordHash',
+          'updatedAt',
+        )
+        .first()) ?? null
+    );
+  }
+  async activeStaff(id: string) {
     const staff = await this.prisma.db.orm.public.PlatformAdmin.whereUnique({
-      userId,
+      id,
     })
-      .select('role', 'isActive')
+      .select('role', 'email', 'emailVerified', 'isActive', 'updatedAt')
       .first();
-    return staff?.isActive ? staff.role : null;
+    return staff?.isActive && staff.emailVerified
+      ? {
+          role: staff.role,
+          email: staff.email,
+          version: staff.updatedAt.getTime(),
+        }
+      : null;
   }
   async overview() {
     const { User, Merchant, Payment } = this.prisma.db.orm.public;
@@ -86,6 +106,7 @@ export class PrismaAdminRepository extends AdminRepository {
           'lastName',
           'email',
           'emailVerified',
+          'isSuspended',
           'createdAt',
         )
         .all(),
@@ -101,6 +122,7 @@ export class PrismaAdminRepository extends AdminRepository {
           'lastName',
           'email',
           'emailVerified',
+          'isSuspended',
           'createdAt',
         )
         .first()) ?? null
@@ -177,7 +199,7 @@ export class PrismaAdminRepository extends AdminRepository {
       await appendAudit(tx, {
         merchantId: id,
         actorId,
-        actorType: 'user',
+        actorType: 'platform_admin',
         resourceId: id,
         action:
           status === 'ACTIVE' ? 'merchant.reactivated' : 'merchant.suspended',

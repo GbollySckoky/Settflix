@@ -1,3 +1,4 @@
+import { SessionAccess } from '../auth/application/session-access.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -56,6 +57,8 @@ it('only lets the owner read scoped, filtered audit records and exposes no write
     .useValue(new ConfigService({ JWT_SECRET_KEY: key }))
     .overrideProvider(MailService)
     .useValue({})
+    .overrideProvider(SessionAccess)
+    .useValue({ valid: async () => true })
     .overrideProvider(PrismaService)
     .useValue({ db: { orm: { public: { AuditLog } } } })
     .overrideProvider(MerchantRepository)

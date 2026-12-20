@@ -1,3 +1,6 @@
+import { WebhookMonitor } from './application/webhook-monitor.js';
+import { DashboardStore } from '../../infrastructure/database/dashboard-store.js';
+import { StaffStore } from './infrastructure/staff-store.js';
 import { hash } from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -48,11 +51,37 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     Reconciliation: collection(),
     AuditLog: collection(),
   };
+  const store = {
+    pending: vi.fn().mockResolvedValue([]),
+    list: vi.fn().mockResolvedValue([]),
+    invite: vi.fn().mockResolvedValue({ id: merchant }),
+    change: vi.fn().mockResolvedValue({ id: merchant }),
+    revoke: vi.fn().mockResolvedValue({ id: merchant }),
+  };
+  const sendStaffInvite = vi.fn();
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ConfigService)
     .useValue(config)
+    .overrideProvider(DashboardStore)
+    .useValue({
+      detail: vi.fn(),
+      customers: vi.fn(),
+      unreconciled: vi.fn(),
+      payment: vi.fn(),
+      metrics: vi.fn(),
+      providers: vi.fn(),
+      attempts: vi.fn(),
+      ledger: vi.fn(),
+      routing: vi.fn(),
+      priority: vi.fn(),
+      setSuspended: vi.fn(),
+    })
+    .overrideProvider(WebhookMonitor)
+    .useValue({ jobs: vi.fn(), retry: vi.fn() })
+    .overrideProvider(StaffStore)
+    .useValue(store)
     .overrideProvider(MailService)
-    .useValue({})
+    .useValue({ sendStaffInvite })
     .overrideProvider(PrismaService)
     .useValue({
       db: {
@@ -77,7 +106,12 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
       passwordHash: await hash(credentials.password, 4),
       emailVerified: true,
     };
-    const staff = { role: 'ADMIN', isActive: true };
+    const staff = {
+      ...account,
+      role: 'ADMIN',
+      isActive: true,
+      updatedAt: new Date(1000),
+    };
     User.first.mockResolvedValue(account);
     models.PlatformAdmin.first.mockResolvedValue(staff);
     const merchantToken =
@@ -94,16 +128,12 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
       .post('/admin/auth/login')
       .send({ ...credentials, role: 'SUPER_ADMIN' })
       .expect(400);
-    User.first
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ ...account, emailVerified: false });
-    await login().expect(401);
-    await login().expect(401);
     models.PlatformAdmin.first
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ ...staff, isActive: false });
-    await login().expect(401);
-    await login().expect(401);
+      .mockResolvedValueOnce({ ...staff, emailVerified: false })
+      .mockResolvedValueOnce({ ...staff, isActive: false })
+      .mockResolvedValueOnce({ ...staff, passwordHash: null });
+    for (let attempt = 0; attempt < 4; attempt++) await login().expect(401);
     const { body } = await login()
       .expect(200)
       .expect('Cache-Control', 'no-store');
@@ -114,10 +144,30 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
       api.get('/admin/' + path).set('Authorization', token);
     const me = await get('auth/me').expect(200);
     expect(me.body.data).toEqual({
-      userId: id,
+      adminId: id,
       email: credentials.email,
       role: 'ADMIN',
     });
+    expect(User.first).not.toHaveBeenCalled();
+    await get('staff').expect(403);
+    await api
+      .post('/admin/auth/invite')
+      .set('Authorization', token)
+      .send({})
+      .expect(403);
+    await api
+      .post('/admin/auth/accept-invite')
+      .send({
+        token: 'a'.repeat(64),
+        password: 'testing1234567',
+        role: 'SUPER_ADMIN',
+      })
+      .expect(400);
+    models.PlatformAdmin.first.mockResolvedValueOnce({
+      ...staff,
+      updatedAt: new Date(2000),
+    });
+    await get('auth/me').expect(403);
     models.PlatformAdmin.first.mockResolvedValue(null);
     User.first.mockClear();
     User.select.mockClear();
@@ -126,13 +176,64 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     expect(doc.paths['/admin/auth/me']?.get?.security).toEqual([
       { adminBearer: [] },
     ]);
+    for (const prefix of ['/auth', '/admin/auth']) {
+      await api
+        .post(prefix + '/forgot-password')
+        .send({ email: 'bad' })
+        .expect(400);
+      await api
+        .post(prefix + '/reset-password')
+        .send({ token: 'bad', password: 'weak' })
+        .expect(400);
+    }
+    const invitation = {
+      email: 'STAFF@example.org',
+      firstName: 'Sam',
+      lastName: 'Test',
+      role: 'FINANCE',
+    };
+    for (const role of ['ADMIN', 'SUPPORT', 'FINANCE', 'SUPER_ADMIN']) {
+      models.PlatformAdmin.first.mockResolvedValue({ ...staff, role });
+      const allowed = role === 'SUPER_ADMIN';
+      await get('staff').expect(allowed ? 200 : 403);
+      await get('auth/invitations').expect(allowed ? 200 : 403);
+      await api
+        .post('/admin/auth/invite')
+        .set('Authorization', token)
+        .send(invitation)
+        .expect(allowed ? 201 : 403);
+      for (const path of [
+        'staff/' + merchant + '/role',
+        'staff/' + merchant + '/deactivate',
+        'staff/' + merchant + '/reactivate',
+        'auth/invitations/' + merchant + '/revoke',
+      ]) {
+        await api
+          .patch('/admin/' + path)
+          .set('Authorization', token)
+          .send(path.endsWith('role') ? { role: 'ADMIN' } : {})
+          .expect(allowed ? 200 : 403);
+      }
+    }
+    expect(sendStaffInvite).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        email: 'staff@example.org',
+        token: expect.stringMatching(/^[a-f0-9]{64}$/),
+      }),
+    );
+    expect(store.change).toHaveBeenCalledTimes(3);
+    models.PlatformAdmin.first.mockResolvedValue(null);
+    User.first.mockClear();
+    User.select.mockClear();
     const routes = Object.entries(doc.paths).filter(
       ([path]) =>
-        path.startsWith('/admin/') && !path.startsWith('/admin/auth/'),
+        path.startsWith('/admin/') &&
+        !path.startsWith('/admin/auth/') &&
+        !path.startsWith('/admin/staff'),
     );
     const paths = routes.filter(([, ops]) => ops.get);
-    expect(paths).toHaveLength(12);
-    expect(routes).toHaveLength(14);
+    expect(paths).toHaveLength(29);
+    expect(routes).toHaveLength(35);
     const changes = ['suspend', 'reactivate'];
     for (const action of changes) {
       expect(
@@ -151,12 +252,14 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     await get('users').expect(403);
     models.PlatformAdmin.first
       .mockResolvedValueOnce({ role: 'SUPER_ADMIN', isActive: false })
-      .mockResolvedValue({ role: 'ADMIN', isActive: true });
+      .mockResolvedValue({ ...staff });
     await api.get('/admin/users').set('Authorization', token).expect(403);
     expect(User.first).not.toHaveBeenCalled();
-    User.first
-      .mockResolvedValueOnce({ emailVerified: false })
-      .mockResolvedValue({ id, emailVerified: true });
+    models.PlatformAdmin.first.mockResolvedValueOnce({
+      ...staff,
+      emailVerified: false,
+    });
+    User.first.mockResolvedValue(account);
     await get('users').expect(403);
     await get('users?page=2&limit=3&search=abc')
       .expect(200)
@@ -169,6 +272,7 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
         'lastName',
         'email',
         'emailVerified',
+        'isSuspended',
         'createdAt',
       ]);
     await get('transactions?status=invalid').expect(400);
@@ -186,7 +290,7 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     });
     await get('reconciliations?outcome=bad').expect(400);
     expect(models.PlatformAdmin.whereUnique).toHaveBeenCalledWith({
-      userId: id,
+      id,
     });
     await get('merchants?status=SUSPENDED').expect(200);
     expect(Merchant.where).toHaveBeenCalledWith({ status: 'SUSPENDED' });
@@ -205,7 +309,7 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
       'SUPPORT',
       'OWNER',
     ]) {
-      models.PlatformAdmin.first.mockResolvedValue({ role, isActive: true });
+      models.PlatformAdmin.first.mockResolvedValue({ ...staff, role });
       for (const action of changes) {
         const allowed = role === 'ADMIN' || role === 'SUPER_ADMIN';
         const status = action === 'suspend' ? 'SUSPENDED' : 'ACTIVE';
@@ -225,15 +329,34 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
           );
         }
       }
+      for (const action of changes)
+        await api
+          .patch('/admin/users/' + merchant + '/' + action)
+          .set('Authorization', token)
+          .expect(['SUPER_ADMIN', 'ADMIN'].includes(role) ? 200 : 403);
+      await api
+        .patch('/admin/merchants/' + merchant + '/routing/' + id)
+        .send({ priority: 20 })
+        .set('Authorization', token)
+        .expect(['SUPER_ADMIN', 'ADMIN'].includes(role) ? 200 : 403);
+      await api
+        .post('/admin/webhooks/job/retry')
+        .set('Authorization', token)
+        .expect(['SUPER_ADMIN', 'ADMIN'].includes(role) ? 201 : 403);
       for (const [path] of paths) {
         const resource = path.split('/')[2];
         const allowed =
           role === 'ADMIN' ||
           role === 'SUPER_ADMIN' ||
-          (role === 'FINANCE' && !['users', 'audit-logs'].includes(resource)) ||
+          (role === 'FINANCE' &&
+            !['users', 'customers', 'webhooks', 'audit-logs'].includes(
+              resource,
+            )) ||
           (role === 'SUPPORT' &&
             ![
               'analytics',
+              'ledger',
+              'unreconciled-payments',
               'settlements',
               'reconciliations',
               'audit-logs',

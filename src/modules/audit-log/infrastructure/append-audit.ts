@@ -4,7 +4,7 @@ type Transaction = Parameters<
   Parameters<PrismaService['db']['transaction']>[0]
 >[0];
 type Actor =
-  | { actorType: 'user'; actorId: string }
+  | { actorType: 'user' | 'platform_admin'; actorId: string }
   | { actorType: 'guest' | 'gateway' | 'system'; actorId?: never };
 type Event = Actor & {
   merchantId: string;

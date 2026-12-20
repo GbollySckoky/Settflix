@@ -134,3 +134,44 @@ Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 
 ## CLI TO RUN TEST
 ## npx vitest run src/modules/merchant || npx vitest run
+
+
+## SEED
+# A seed is a script you write to populate your database with initial data. You don't install the seed itself.
+<!-- 1. Install the TypeScript runner -->
+<!-- # npm install -D tsx -->
+<!-- npm run seed:super-admin -->
+<!-- This creates your first Settlix super administrator.
+
+It:
+- Reads your super admin details from .env.
+- Checks whether a super admin already exists.
+- Prompts you for a password.
+- Hashes the password using bcrypt.
+- Creates a PlatformAdmin record. -->
+<!-- - Assigns the SUPER_ADMIN role. -->
+
+## staff:init-password
+<!-- STAFF_EMAIL=admin@example.com npm run staff:init-password -->
+
+## What does --initialize-migrated mean?
+<!-- const migrated = process.argv[2] === '--initialize-migrated'; -->
+
+Command | Purpose |
+`npm run seed:super-admin` | Create the first super admin |
+`npm run staff:init-password` | Initialize a migrated staff member's password |
+
+<!-- If you're starting with a fresh database, you only need npm run seed:super-admin. Subsequent administrators can be onboarded through invitations. -->
+
+
+<!-- seed-super-admin -->
+| Code | Purpose |
+|---|---|
+| `async function main()` | Defines the function that performs the operation |
+| `main()` | Executes the function |
+| `.catch()` | Handles errors |
+| `process.exitCode = 1` | Indicates that execution failed |
+
+## TO EXECUTE THE SEED
+<!-- npx tsx scripts/seed-super-admin.ts -->
+<!-- npm run seed:super-admin -->

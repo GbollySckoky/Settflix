@@ -26,7 +26,11 @@ export class GatewayRoutingService {
     const providers = requested
       ? [await this.providers.findByProvider(merchantId, requested)]
       : await this.providers.listActive(merchantId);
-    for (const gateway of Object.values(PaymentGateway)) {
+    const rank = (gateway: PaymentGateway) =>
+      providers.find((p) => p?.provider === gateway)?.priority ?? 100;
+    for (const gateway of Object.values(PaymentGateway).sort(
+      (a, b) => rank(a) - rank(b),
+    )) {
       if (excluded.includes(gateway)) continue;
       const provider = providers.find(
         (p) => p?.provider === gateway && p.isActive && p.isVerified,

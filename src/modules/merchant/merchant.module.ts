@@ -1,3 +1,4 @@
+import { MerchantDashboardController } from './presentation/controller/merchant-dashboard.controller.js';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infrastructure/database/prisma.module.js';
 import { AccountMailer } from '../../infrastructure/mail/account-mailer.js';
@@ -12,7 +13,7 @@ import { MerchantController } from './presentation/controller/merchant.controlle
 @Module({
   imports: [AuthModule, PrismaModule],
   exports: [MerchantRepository],
-  controllers: [MerchantController],
+  controllers: [MerchantDashboardController, MerchantController],
   providers: [
     CreateMerchantUseCase,
     GetMerchantUseCase,

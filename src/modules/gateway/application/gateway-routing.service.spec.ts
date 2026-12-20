@@ -33,3 +33,17 @@ it('selects eligible providers, skips unsupported methods and honors explicit se
     router.select('m', M.CARD, C.NGN, undefined, [G.MONNIFY]),
   ).rejects.toThrow();
 });
+
+it('applies configured gateway priority before the default order', async () => {
+  const providers = [
+    { provider: G.PAYSTACK, priority: 100, isActive: true, isVerified: true },
+    { provider: G.MONNIFY, priority: 1, isActive: true, isVerified: true },
+  ];
+  const router = new GatewayRoutingService(
+    {
+      listActive: async () => providers,
+    } as unknown as MerchantProviderRepository,
+    { resolve: () => ({ validate: () => {} }) } as unknown as GatewayResolver,
+  );
+  expect((await router.select('m', M.CARD, C.NGN)).gateway).toBe(G.MONNIFY);
+});

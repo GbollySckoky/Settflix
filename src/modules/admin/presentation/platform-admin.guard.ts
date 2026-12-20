@@ -61,16 +61,17 @@ export class PlatformAdminGuard implements CanActivate {
   // It gives your guard access to information about the current request and the controller method being called.
   async canActivate(ctx: ExecutionContext) {
     const roles = this.reflector.get(allowedRoles, ctx.getHandler());
-    const id = ctx.switchToHttp().getRequest<{ user: { userId: string } }>()
-      .user.userId;
+    const { adminId: id, version } = ctx
+      .switchToHttp()
+      .getRequest<{ user: { adminId: string; version: number } }>().user;
     if (!roles?.length || !isUUID(id)) return false;
-    const role = await this.repo.activeRole(id);
+    const staff = await this.repo.activeStaff(id);
+    if (!staff || version !== staff.version) return false;
+    const role = staff.role;
     if (!role || !roles.includes(role)) return false;
-    const user = await this.repo.user(id);
-    if (!user?.emailVerified) return false;
     ctx.switchToHttp().getRequest().user = {
-      userId: id,
-      email: user.email,
+      adminId: id,
+      email: staff.email,
       role,
     };
     return true;
