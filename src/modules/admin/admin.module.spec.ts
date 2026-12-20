@@ -1,3 +1,4 @@
+import { hash } from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -31,6 +32,7 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
   const key = 'admin-test';
   const config = new ConfigService({
     JWT_SECRET_KEY: key,
+    ADMIN_JWT_SECRET_KEY: 'staff-test-key-'.repeat(4),
   });
   const User = collection(),
     Merchant = collection(),
@@ -67,11 +69,66 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     await app.init();
     const api = request(app.getHttpServer());
     const jwt = new JwtService({ secret: key });
-    const token = (sub: string) => 'Bearer ' + jwt.sign({ sub, role: 'ADMIN' });
+    const credentials = { email: 'staff@example.com', password: 'test-pass' };
+    const login = () => api.post('/admin/auth/login').send(credentials);
+    const account = {
+      id,
+      email: credentials.email,
+      passwordHash: await hash(credentials.password, 4),
+      emailVerified: true,
+    };
+    const staff = { role: 'ADMIN', isActive: true };
+    User.first.mockResolvedValue(account);
+    models.PlatformAdmin.first.mockResolvedValue(staff);
+    const merchantToken =
+      'Bearer ' + jwt.sign({ sub: id, role: 'SUPER_ADMIN' });
+    await api
+      .get('/admin/users')
+      .set('Authorization', merchantToken)
+      .expect(401);
+    await api
+      .post('/admin/auth/login')
+      .send({ ...credentials, password: 'wrong' })
+      .expect(401);
+    await api
+      .post('/admin/auth/login')
+      .send({ ...credentials, role: 'SUPER_ADMIN' })
+      .expect(400);
+    User.first
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...account, emailVerified: false });
+    await login().expect(401);
+    await login().expect(401);
+    models.PlatformAdmin.first
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...staff, isActive: false });
+    await login().expect(401);
+    await login().expect(401);
+    const { body } = await login()
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(body.data).toMatchObject({ role: 'ADMIN', expiresIn: 900 });
+    const token = 'Bearer ' + body.data.access_token;
+    await api.get('/merchants').set('Authorization', token).expect(401);
     const get = (path: string) =>
-      api.get('/admin/' + path).set('Authorization', token(id));
-    const routes = Object.entries(createApiDocument(app).paths).filter(
-      ([path]) => path.startsWith('/admin/'),
+      api.get('/admin/' + path).set('Authorization', token);
+    const me = await get('auth/me').expect(200);
+    expect(me.body.data).toEqual({
+      userId: id,
+      email: credentials.email,
+      role: 'ADMIN',
+    });
+    models.PlatformAdmin.first.mockResolvedValue(null);
+    User.first.mockClear();
+    User.select.mockClear();
+    const doc = createApiDocument(app);
+    expect(doc.paths['/admin/auth/login']?.post).toBeDefined();
+    expect(doc.paths['/admin/auth/me']?.get?.security).toEqual([
+      { adminBearer: [] },
+    ]);
+    const routes = Object.entries(doc.paths).filter(
+      ([path]) =>
+        path.startsWith('/admin/') && !path.startsWith('/admin/auth/'),
     );
     const paths = routes.filter(([, ops]) => ops.get);
     expect(paths).toHaveLength(12);
@@ -95,10 +152,7 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     models.PlatformAdmin.first
       .mockResolvedValueOnce({ role: 'SUPER_ADMIN', isActive: false })
       .mockResolvedValue({ role: 'ADMIN', isActive: true });
-    await api
-      .get('/admin/users')
-      .set('Authorization', token(merchant))
-      .expect(403);
+    await api.get('/admin/users').set('Authorization', token).expect(403);
     expect(User.first).not.toHaveBeenCalled();
     User.first
       .mockResolvedValueOnce({ emailVerified: false })
@@ -140,7 +194,7 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     const patch = (action: string) =>
       api
         .patch('/admin/merchants/' + merchant + '/' + action)
-        .set('Authorization', token(id));
+        .set('Authorization', token);
     Merchant.updateAll.mockResolvedValueOnce([]);
     await patch('suspend').expect(409);
     expect(models.AuditLog.create).not.toHaveBeenCalled();

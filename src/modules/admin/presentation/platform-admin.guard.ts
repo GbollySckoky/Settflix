@@ -65,10 +65,14 @@ export class PlatformAdminGuard implements CanActivate {
       .user.userId;
     if (!roles?.length || !isUUID(id)) return false;
     const role = await this.repo.activeRole(id);
-    return (
-      role !== null &&
-      roles.includes(role) &&
-      (await this.repo.user(id))?.emailVerified === true
-    );
+    if (!role || !roles.includes(role)) return false;
+    const user = await this.repo.user(id);
+    if (!user?.emailVerified) return false;
+    ctx.switchToHttp().getRequest().user = {
+      userId: id,
+      email: user.email,
+      role,
+    };
+    return true;
   }
 }

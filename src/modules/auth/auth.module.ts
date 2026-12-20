@@ -52,6 +52,12 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
     { provide: AuthCrypto, useClass: AuthCryptoService },
     { provide: TokenIssuer, useClass: JwtTokenService },
   ],
-  exports: [UserRepository, SignupUseCase, LoginUseCase, VerifyEmailUseCase],
+  exports: [
+    AuthCrypto,
+    UserRepository,
+    SignupUseCase,
+    LoginUseCase,
+    VerifyEmailUseCase,
+  ],
 })
 export class AuthModule {}

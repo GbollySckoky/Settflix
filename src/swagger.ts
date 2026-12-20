@@ -21,7 +21,10 @@ export function createApiDocument(app: INestApplication) {
     )
     .setVersion('1.0')
     .addTag('Auth', 'Authentication and account management')
-    .addTag('Settlix Admin', 'Platform dashboard and merchant checkout controls for authorized staff')
+    .addTag(
+      'Settlix Admin',
+      'Platform dashboard and merchant checkout controls for authorized staff',
+    )
     .addTag('Merchants', 'Merchant management')
     .addTag('Customers', 'Read-only customer records from guest checkout')
     .addTag('Merchant providers', 'Payment gateway management')
@@ -44,12 +47,22 @@ export function createApiDocument(app: INestApplication) {
       'Owner-only history of committed merchant and payment changes',
     )
     .addTag('Ledger', 'Financial ledger management')
+    .addTag('Settlix Admin Auth', 'Staff dashboard sign-in and identity')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Use the token from POST /admin/auth/login.',
+      },
+      'adminBearer',
+    )
     .addBearerAuth({
       type: 'http',
       scheme: 'bearer',
       bearerFormat: 'JWT',
       description:
-        'Paste the user access token without the Bearer prefix. Guest checkout tokens go in the request body.',
+        'Paste the merchant access token without the Bearer prefix. Guest checkout tokens go in the request body.',
     })
     .build();
   return SwaggerModule.createDocument(app, config, {

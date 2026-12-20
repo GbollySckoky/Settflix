@@ -18,7 +18,7 @@ import {
   ApiForbiddenResponse,
   type SchemaObject,
 } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
+import { AdminJwtGuard } from './admin-jwt.guard.js';
 import { PaginationDto } from '../../../common/presentation/dto/pagination.dto.js';
 import { merchantStatuses } from '../domain/admin.repository.js';
 import { ApiPage } from '../../../common/presentation/decorator/api-page.decorator.js';
@@ -142,11 +142,11 @@ const auditLogs: SchemaObject = {
 };
 @Controller('admin')
 @ApiTags('Settlix Admin')
-@ApiBearerAuth()
+@ApiBearerAuth('adminBearer')
 @ApiForbiddenResponse({
   description: 'Verified platform staff access required',
 })
-@UseGuards(AuthGuard('jwt'), PlatformAdminGuard)
+@UseGuards(AdminJwtGuard, PlatformAdminGuard)
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
   @Header('Cache-Control', 'no-store')
