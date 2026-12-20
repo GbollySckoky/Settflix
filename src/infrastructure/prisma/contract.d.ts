@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'8ee9489c2ead9cf4627bc7d1df3b2e85f01969a4b01bc6d86cb90f6a121fd9dc'>;
+  StorageHashBase<'edd7bccfb33e5a9db585f5f41c73ccaa8c40398888c9343c2e7c2b0fab222fdd'>;
 export type ExecutionHash =
   ExecutionHashBase<'6cf4762f7ddf65b012c2f377f521a056e2782f2fc32a86225e3328976a30e2b2'>;
 export type ProfileHash =
@@ -301,6 +301,12 @@ type FieldTypeOverrides = {
           readonly input: 'DEBIT' | 'CREDIT';
         };
       };
+      readonly Merchant: {
+        readonly status: {
+          readonly output: 'ACTIVE' | 'SUSPENDED';
+          readonly input: 'ACTIVE' | 'SUSPENDED';
+        };
+      };
       readonly MerchantInvitation: {
         readonly role: {
           readonly output: 'OWNER' | 'ADMIN' | 'DEVELOPER' | 'FINANCE' | 'VIEWER';
@@ -534,6 +540,12 @@ type ColumnTypeOverrides = {
       readonly direction: {
         readonly output: 'DEBIT' | 'CREDIT';
         readonly input: 'DEBIT' | 'CREDIT';
+      };
+    };
+    readonly Merchant: {
+      readonly status: {
+        readonly output: 'ACTIVE' | 'SUSPENDED';
+        readonly input: 'ACTIVE' | 'SUSPENDED';
       };
     };
     readonly MerchantInvitation: {
@@ -817,6 +829,7 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['Merchant']['createdAt'];
     createdById: FieldOutputTypes['public']['Merchant']['createdById'];
     id: FieldOutputTypes['public']['Merchant']['id'];
+    status: FieldOutputTypes['public']['Merchant']['status'];
     updatedAt: FieldOutputTypes['public']['Merchant']['updatedAt'];
     website: FieldOutputTypes['public']['Merchant']['website'];
     auditLogs: public_AuditLog[];
@@ -1671,6 +1684,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'ACTIVE'>;
+                  };
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -3061,6 +3084,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['DEBIT', 'CREDIT'];
             };
+            readonly MerchantAccountStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ACTIVE', 'SUSPENDED'];
+            };
             readonly MerchantRole: {
               readonly kind: 'valueSet';
               readonly values: readonly ['OWNER', 'ADMIN', 'DEVELOPER', 'FINANCE', 'VIEWER'];
@@ -3673,6 +3700,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -3794,6 +3825,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdById: { readonly column: 'createdById' };
                 readonly id: { readonly column: 'id' };
+                readonly status: { readonly column: 'status' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly website: { readonly column: 'website' };
               };
@@ -5084,6 +5116,13 @@ type ContractBase = Omit<
               { readonly name: 'CREDIT'; readonly value: 'CREDIT' },
             ];
           };
+          readonly MerchantAccountStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ACTIVE'; readonly value: 'ACTIVE' },
+              { readonly name: 'SUSPENDED'; readonly value: 'SUSPENDED' },
+            ];
+          };
           readonly MerchantRole: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -5217,6 +5256,10 @@ type ContractBase = Omit<
           readonly LedgerDirection: readonly [
             { readonly name: 'DEBIT'; readonly value: 'DEBIT' },
             { readonly name: 'CREDIT'; readonly value: 'CREDIT' },
+          ];
+          readonly MerchantAccountStatus: readonly [
+            { readonly name: 'ACTIVE'; readonly value: 'ACTIVE' },
+            { readonly name: 'SUSPENDED'; readonly value: 'SUSPENDED' },
           ];
           readonly MerchantRole: readonly [
             { readonly name: 'OWNER'; readonly value: 'OWNER' },

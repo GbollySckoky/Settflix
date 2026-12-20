@@ -2,6 +2,8 @@
 import {
   Controller,
   Get,
+  Patch,
+  Req,
   Query,
   Param,
   ParseUUIDPipe,
@@ -17,11 +19,14 @@ import {
   type SchemaObject,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { PaginationDto } from '../../../common/presentation/dto/pagination.dto.js';
+import { merchantStatuses } from '../domain/admin.repository.js';
 import { ApiPage } from '../../../common/presentation/decorator/api-page.decorator.js';
 import { AdminService } from '../application/admin.service.js';
 import { PlatformAdminGuard, PlatformRoles } from './platform-admin.guard.js';
 import {
   DirectoryDto,
+  MerchantFiltersDto,
   ReconciliationsDto,
   RecordsDto,
   TransactionsDto,
@@ -54,6 +59,7 @@ const merchants: SchemaObject = {
   properties: {
     id: uuid,
     businessName: str,
+    status: { type: 'string', enum: [...merchantStatuses] },
     country: str,
     website: str,
     createdById: uuid,
@@ -181,7 +187,7 @@ export class AdminController {
   @Get('merchants')
   @ApiOperation({ summary: 'List platform merchants' })
   @ApiPage(merchants)
-  merchants(@Query() filters: DirectoryDto) {
+  merchants(@Query() filters: MerchantFiltersDto) {
     return this.admin.merchants(filters);
   }
   @Header('Cache-Control', 'no-store')
@@ -192,6 +198,53 @@ export class AdminController {
   merchant(@Param('id', ParseUUIDPipe) id: string) {
     return this.admin.merchant(id);
   }
+  @Header('Cache-Control', 'no-store')
+  @PlatformRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE', 'SUPPORT')
+  @Get('merchants/:id/members')
+  @ApiOperation({ summary: 'List members and their merchant roles' })
+  @ApiPage({
+    type: 'object',
+    properties: {
+      id: uuid,
+      userId: uuid,
+      merchantId: uuid,
+      role: str,
+      createdAt: date,
+    },
+  })
+  merchantMembers(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() filters: PaginationDto,
+  ) {
+    return this.admin.merchantMembers(id, filters);
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @PlatformRoles('SUPER_ADMIN', 'ADMIN')
+  @Patch('merchants/:id/suspend')
+  @ApiOperation({
+    summary: 'Suspend new checkouts, payment initialization and retries',
+  })
+  @detail(merchants)
+  suspend(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: { user: { userId: string } },
+  ) {
+    return this.admin.setMerchantStatus(id, 'SUSPENDED', req.user.userId);
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @PlatformRoles('SUPER_ADMIN', 'ADMIN')
+  @Patch('merchants/:id/reactivate')
+  @ApiOperation({ summary: 'Restore merchant checkout access' })
+  @detail(merchants)
+  reactivate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: { user: { userId: string } },
+  ) {
+    return this.admin.setMerchantStatus(id, 'ACTIVE', req.user.userId);
+  }
+
   @Header('Cache-Control', 'no-store')
   @PlatformRoles('SUPER_ADMIN', 'ADMIN', 'FINANCE', 'SUPPORT')
   @Get('transactions')

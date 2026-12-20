@@ -21,7 +21,7 @@ export function createApiDocument(app: INestApplication) {
     )
     .setVersion('1.0')
     .addTag('Auth', 'Authentication and account management')
-    .addTag('Settlix Admin', 'Read-only platform dashboard for authorized staff')
+    .addTag('Settlix Admin', 'Platform dashboard and merchant checkout controls for authorized staff')
     .addTag('Merchants', 'Merchant management')
     .addTag('Customers', 'Read-only customer records from guest checkout')
     .addTag('Merchant providers', 'Payment gateway management')

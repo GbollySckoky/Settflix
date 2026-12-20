@@ -12,6 +12,8 @@ import { AppModule } from '../../app.module.js';
 
 function collection() {
   return {
+    create: vi.fn(),
+    updateAll: vi.fn().mockResolvedValue([{}]),
     where: vi.fn().mockReturnThis(),
     whereUnique: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
@@ -38,6 +40,7 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     User,
     Merchant,
     Payment,
+    MerchantMember: collection(),
     Refund: collection(),
     Settlement: collection(),
     Reconciliation: collection(),
@@ -49,7 +52,13 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     .overrideProvider(MailService)
     .useValue({})
     .overrideProvider(PrismaService)
-    .useValue({ db: { orm: { public: models } } })
+    .useValue({
+      db: {
+        transaction: (run: (tx: unknown) => unknown) =>
+          run({ orm: { public: models } }),
+        orm: { public: models },
+      },
+    })
     .compile();
   const app = module.createNestApplication();
   app.useGlobalPipes(new CustomValidationPipe());
@@ -61,10 +70,23 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     const token = (sub: string) => 'Bearer ' + jwt.sign({ sub, role: 'ADMIN' });
     const get = (path: string) =>
       api.get('/admin/' + path).set('Authorization', token(id));
-    const paths = Object.entries(createApiDocument(app).paths).filter(
+    const routes = Object.entries(createApiDocument(app).paths).filter(
       ([path]) => path.startsWith('/admin/'),
     );
-    expect(paths).toHaveLength(11);
+    const paths = routes.filter(([, ops]) => ops.get);
+    expect(paths).toHaveLength(12);
+    expect(routes).toHaveLength(14);
+    const changes = ['suspend', 'reactivate'];
+    for (const action of changes) {
+      expect(
+        routes.find(([path]) => path === '/admin/merchants/{id}/' + action)?.[1]
+          .patch,
+      ).toBeDefined();
+      await api
+        .patch('/admin/merchants/' + merchant + '/' + action)
+        .expect(401);
+    }
+
     for (const [path, methods] of paths) {
       expect(Object.keys(methods)).toEqual(['get']);
       await api.get(path.replace('{id}', merchant)).expect(401);
@@ -112,6 +134,16 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     expect(models.PlatformAdmin.whereUnique).toHaveBeenCalledWith({
       userId: id,
     });
+    await get('merchants?status=SUSPENDED').expect(200);
+    expect(Merchant.where).toHaveBeenCalledWith({ status: 'SUSPENDED' });
+    await get('merchants?status=invalid').expect(400);
+    const patch = (action: string) =>
+      api
+        .patch('/admin/merchants/' + merchant + '/' + action)
+        .set('Authorization', token(id));
+    Merchant.updateAll.mockResolvedValueOnce([]);
+    await patch('suspend').expect(409);
+    expect(models.AuditLog.create).not.toHaveBeenCalled();
     for (const role of [
       'SUPER_ADMIN',
       'ADMIN',
@@ -120,6 +152,25 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
       'OWNER',
     ]) {
       models.PlatformAdmin.first.mockResolvedValue({ role, isActive: true });
+      for (const action of changes) {
+        const allowed = role === 'ADMIN' || role === 'SUPER_ADMIN';
+        const status = action === 'suspend' ? 'SUSPENDED' : 'ACTIVE';
+        Merchant.first.mockResolvedValue({ id: merchant, status });
+        await patch(action).expect(allowed ? 200 : 403);
+        if (allowed) {
+          expect(Merchant.where).toHaveBeenCalledWith({
+            id: merchant,
+            status: status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE',
+          });
+          expect(models.AuditLog.create).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+              actorId: id,
+              merchantId: merchant,
+              current: status,
+            }),
+          );
+        }
+      }
       for (const [path] of paths) {
         const resource = path.split('/')[2];
         const allowed =
@@ -138,6 +189,10 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
         ).expect(allowed ? 200 : 403);
       }
     }
+    expect(models.AuditLog.create).toHaveBeenCalledTimes(4);
+    expect(models.MerchantMember.where).toHaveBeenCalledWith({
+      merchantId: merchant,
+    });
   } finally {
     await app.close();
   }
