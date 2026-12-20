@@ -1,0 +1,131 @@
+import type { Page, Pagination } from '../../../common/pagination.js';
+export const statuses = [
+  'created',
+  'pending',
+  'processing',
+  'success',
+  'failed',
+  'cancelled',
+  'expired',
+  'reversed',
+] as const;
+export interface Directory extends Pagination {
+  search?: string;
+}
+export interface Records extends Pagination {
+  merchantId?: string;
+  from?: string;
+  to?: string;
+}
+export interface Transactions extends Records {
+  status?: (typeof statuses)[number];
+  reference?: string;
+}
+export type Overview = {
+  users: number;
+  merchants: number;
+  transactions: number;
+  successfulPayments: number;
+  failedPayments: number;
+};
+export interface UserSummary {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  emailVerified: boolean;
+  createdAt: Date;
+}
+export interface MerchantSummary {
+  id: string;
+  businessName: string;
+  country: string;
+  website: string;
+  createdById: string;
+  createdAt: Date;
+}
+export interface PaymentSummary {
+  id: string;
+  merchantId: string;
+  customerId: string;
+  reference: string;
+  amount: string;
+  currency: string;
+  status: string;
+  paymentGateway: string;
+  paidAt: Date | null;
+  createdAt: Date;
+}
+export interface RefundSummary {
+  id: string;
+  merchantId: string;
+  paymentId: string;
+  requestedById: string;
+  amount: string;
+  currency: string;
+  gateway: string;
+  status: string;
+  createdAt: Date;
+}
+export interface SettlementSummary {
+  id: string;
+  merchantId: string;
+  reference: string;
+  gateway: string;
+  currency: string;
+  grossAmount: string;
+  feeAmount: string;
+  netAmount: string;
+  status: string;
+  createdAt: Date;
+}
+export interface ReconciliationSummary {
+  id: string;
+  merchantId: string;
+  paymentId: string;
+  gateway: string;
+  paymentStatus: string;
+  outcome: string;
+  expectedAmount: string;
+  expectedCurrency: string;
+  gatewayAmount: string | null;
+  gatewayCurrency: string | null;
+  createdAt: Date;
+}
+export interface AuditLogSummary {
+  id: string;
+  merchantId: string;
+  action: string;
+  actorType: string;
+  actorId: string | null;
+  resourceId: string;
+  previous: string | null;
+  current: string | null;
+  createdAt: Date;
+}
+export type PlatformRole = 'SUPER_ADMIN' | 'ADMIN' | 'FINANCE' | 'SUPPORT';
+export const outcomes = [
+  'matched',
+  'mismatch',
+  'pending',
+  'unavailable',
+  'missing_attempt',
+] as const;
+export interface Reconciliations extends Records {
+  outcome?: (typeof outcomes)[number];
+}
+export abstract class AdminRepository {
+  abstract activeRole(userId: string): Promise<PlatformRole | null>;
+  abstract overview(): Promise<Overview>;
+  abstract users(filters: Directory): Promise<Page<UserSummary>>;
+  abstract user(id: string): Promise<UserSummary | null>;
+  abstract merchants(filters: Directory): Promise<Page<MerchantSummary>>;
+  abstract merchant(id: string): Promise<MerchantSummary | null>;
+  abstract transactions(filters: Transactions): Promise<Page<PaymentSummary>>;
+  abstract refunds(filters: Records): Promise<Page<RefundSummary>>;
+  abstract settlements(filters: Records): Promise<Page<SettlementSummary>>;
+  abstract reconciliations(
+    filters: Reconciliations,
+  ): Promise<Page<ReconciliationSummary>>;
+  abstract auditLogs(filters: Records): Promise<Page<AuditLogSummary>>;
+}
