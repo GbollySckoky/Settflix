@@ -48,6 +48,10 @@
       "model": "PaymentAttempt",
       "namespace": "public"
     },
+    "PlatformAdmin": {
+      "model": "PlatformAdmin",
+      "namespace": "public"
+    },
     "Reconciliation": {
       "model": "Reconciliation",
       "namespace": "public"
@@ -348,6 +352,27 @@
               {
                 "name": "reversed",
                 "value": "reversed"
+              }
+            ]
+          },
+          "PlatformRole": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "SUPER_ADMIN",
+                "value": "SUPER_ADMIN"
+              },
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
+              },
+              {
+                "name": "FINANCE",
+                "value": "FINANCE"
+              },
+              {
+                "name": "SUPPORT",
+                "value": "SUPPORT"
               }
             ]
           },
@@ -2423,6 +2448,106 @@
               "table": "PaymentAttempt"
             }
           },
+          "PlatformAdmin": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PlatformRole",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "role": {
+                  "column": "role"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PlatformAdmin"
+            }
+          },
           "Reconciliation": {
             "fields": {
               "attemptReference": {
@@ -3362,6 +3487,22 @@
                 },
                 "to": {
                   "model": "MerchantMember",
+                  "namespace": "public"
+                }
+              },
+              "platformAdmin": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "PlatformAdmin",
                   "namespace": "public"
                 }
               },
@@ -5260,6 +5401,103 @@
                 }
               ]
             },
+            "PlatformAdmin": {
+              "checks": [
+                {
+                  "expression": "\"role\" IN ('SUPER_ADMIN', 'ADMIN', 'FINANCE', 'SUPPORT')",
+                  "name": "PlatformAdmin_role_check_03dba34f",
+                  "prefix": "PlatformAdmin_role_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PlatformRole",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "userId"
+                    ]
+                  },
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PlatformAdmin"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId"
+                  ]
+                }
+              ]
+            },
             "Reconciliation": {
               "checks": [
                 {
@@ -6236,6 +6474,15 @@
                 "reversed"
               ]
             },
+            "PlatformRole": {
+              "kind": "valueSet",
+              "values": [
+                "SUPER_ADMIN",
+                "ADMIN",
+                "FINANCE",
+                "SUPPORT"
+              ]
+            },
             "ReconciliationOutcome": {
               "kind": "valueSet",
               "values": [
@@ -6270,10 +6517,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f8d64d4f1e5c6d6c5181fa1f4ec4ed905fd03a38d4e7988c129da16199d7bfaf"
+    "storageHash": "8ee9489c2ead9cf4627bc7d1df3b2e85f01969a4b01bc6d86cb90f6a121fd9dc"
   },
   "execution": {
-    "executionHash": "9024de36758540ad9e35a83c4d6a3adb715247ae4c1098e9d8f5c8f6f68bac3f",
+    "executionHash": "6cf4762f7ddf65b012c2f377f521a056e2782f2fc32a86225e3328976a30e2b2",
     "mutations": {
       "defaults": [
         {
@@ -6561,6 +6808,38 @@
           },
           "ref": {
             "entry": "PaymentAttempt",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PlatformAdmin",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PlatformAdmin",
             "field": "updatedAt",
             "namespace": "public"
           }
