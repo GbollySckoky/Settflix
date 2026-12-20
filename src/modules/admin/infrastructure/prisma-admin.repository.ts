@@ -1,11 +1,19 @@
 // Defines available operations and response types
-import { Injectable } from '@nestjs/common';
+import { appendAudit } from '../../audit-log/infrastructure/append-audit.js';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { Page, pageBounds } from '../../../common/pagination.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import type { Pagination } from '../../../common/pagination.js';
 import {
   AdminRepository,
   type Directory,
+  type MerchantFilters,
+  type MerchantAccountStatus,
   type Records,
   type Reconciliations,
   type Transactions,
@@ -98,9 +106,10 @@ export class PrismaAdminRepository extends AdminRepository {
         .first()) ?? null
     );
   }
-  async merchants(filters: Directory) {
+  async merchants(filters: MerchantFilters) {
     const bounds = pageBounds(filters);
     let q = this.prisma.db.orm.public.Merchant.where({});
+    if (filters.status) q = q.where({ status: filters.status });
     if (filters.search?.trim()) {
       const term = pattern(filters.search);
       q = q.where((row) => row.businessName.ilike(term));
@@ -115,6 +124,7 @@ export class PrismaAdminRepository extends AdminRepository {
         .select(
           'id',
           'businessName',
+          'status',
           'country',
           'website',
           'createdById',
@@ -124,12 +134,66 @@ export class PrismaAdminRepository extends AdminRepository {
     ]);
     return new Page(rows, total, bounds);
   }
+  async merchantMembers(merchantId: string, filters: Pagination) {
+    const bounds = pageBounds(filters);
+    const q = this.prisma.db.orm.public.MerchantMember.where({ merchantId });
+    const [{ total }, data] = await Promise.all([
+      q.aggregate((a) => ({ total: a.count() })),
+      q
+        .orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()])
+        .offset(bounds.offset)
+        .limit(bounds.limit)
+        .select('id', 'merchantId', 'userId', 'role', 'createdAt')
+        .all(),
+    ]);
+    return new Page(data, total, bounds);
+  }
+  async setMerchantStatus(
+    id: string,
+    status: MerchantAccountStatus,
+    actorId: string,
+  ) {
+    return this.prisma.db.transaction(async (tx) => {
+      const previous = status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+      const table = tx.orm.public.Merchant;
+      const changed = await table
+        .where({ id, status: previous })
+        .updateAll({ status });
+      const row = await table
+        .whereUnique({ id })
+        .select(
+          'id',
+          'businessName',
+          'status',
+          'country',
+          'website',
+          'createdById',
+          'createdAt',
+        )
+        .first();
+      if (!row) throw new NotFoundException('Merchant not found');
+      if (changed.length === 0)
+        throw new ConflictException('Merchant is already ' + status);
+      await appendAudit(tx, {
+        merchantId: id,
+        actorId,
+        actorType: 'user',
+        resourceId: id,
+        action:
+          status === 'ACTIVE' ? 'merchant.reactivated' : 'merchant.suspended',
+        previous,
+        current: status,
+      });
+      return row;
+    });
+  }
   async merchant(id: string) {
     return (
       (await this.prisma.db.orm.public.Merchant.whereUnique({ id })
         .select(
           'id',
           'businessName',
+          'status',
           'country',
           'website',
           'createdById',

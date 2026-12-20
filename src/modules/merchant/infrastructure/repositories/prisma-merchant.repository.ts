@@ -36,6 +36,14 @@ export class PrismaMerchantRepository extends MerchantRepository {
     super();
   }
 
+  async canAcceptPayments(id: string) {
+    const merchant = await this.prisma.db.orm.public.Merchant.whereUnique({
+      id,
+    })
+      .select('status')
+      .first();
+    return merchant?.status === 'ACTIVE';
+  }
   async createMerchant(
     data: CreateMerchant,
   ): Promise<Pick<MerchantInterface, 'id' | 'businessName'>> {

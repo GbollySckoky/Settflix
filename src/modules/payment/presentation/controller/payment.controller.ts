@@ -23,6 +23,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ActiveMerchantGuard } from '../active-merchant.guard.js';
 import { AuthGuard } from '@nestjs/passport';
 import {
   ApiBearerAuth,
@@ -60,7 +61,7 @@ export class PaymentController {
   ) {}
   @Post('checkout-sessions')
   @ApiBearerAuth()
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'), ActiveMerchantGuard)
   @ApiOperation({
     summary: 'Create a 15-minute checkout session',
     description:
@@ -77,6 +78,7 @@ export class PaymentController {
     return this.sessions.create(req.user.userId, merchantId, dto);
   }
   @Post('initialize')
+  @UseGuards(ActiveMerchantGuard)
   @ApiOperation({
     summary: 'Initialize a guest payment using a checkout token',
     description:
@@ -101,6 +103,7 @@ export class PaymentController {
     return this.initialize.initializePayment(merchantId, dto);
   }
   @Post('retry')
+  @UseGuards(ActiveMerchantGuard)
   @ApiOperation({
     summary: 'Switch to an unused gateway after a verified failure',
     description:

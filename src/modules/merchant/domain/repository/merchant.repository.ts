@@ -7,6 +7,7 @@ import { MerchantMemberInterface } from '../../presentation/interface/merchant-m
 import { MerchantInterface } from '../../presentation/interface/merchant.interface.js';
 
 export abstract class MerchantRepository {
+  abstract canAcceptPayments(id: string): Promise<boolean>;
   abstract invite(
     data: NewInvitation,
   ): Promise<{ id: string; expiresAt: Date }>;

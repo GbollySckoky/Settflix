@@ -36,7 +36,20 @@ export interface UserSummary {
   emailVerified: boolean;
   createdAt: Date;
 }
+export const merchantStatuses = ['ACTIVE', 'SUSPENDED'] as const;
+export type MerchantAccountStatus = (typeof merchantStatuses)[number];
+export interface MerchantFilters extends Directory {
+  status?: MerchantAccountStatus;
+}
+export interface MemberSummary {
+  id: string;
+  merchantId: string;
+  userId: string;
+  role: string;
+  createdAt: Date;
+}
 export interface MerchantSummary {
+  status: MerchantAccountStatus;
   id: string;
   businessName: string;
   country: string;
@@ -119,7 +132,16 @@ export abstract class AdminRepository {
   abstract overview(): Promise<Overview>;
   abstract users(filters: Directory): Promise<Page<UserSummary>>;
   abstract user(id: string): Promise<UserSummary | null>;
-  abstract merchants(filters: Directory): Promise<Page<MerchantSummary>>;
+  abstract merchantMembers(
+    id: string,
+    filters: Pagination,
+  ): Promise<Page<MemberSummary>>;
+  abstract setMerchantStatus(
+    id: string,
+    status: MerchantAccountStatus,
+    actorId: string,
+  ): Promise<MerchantSummary>;
+  abstract merchants(filters: MerchantFilters): Promise<Page<MerchantSummary>>;
   abstract merchant(id: string): Promise<MerchantSummary | null>;
   abstract transactions(filters: Transactions): Promise<Page<PaymentSummary>>;
   abstract refunds(filters: Records): Promise<Page<RefundSummary>>;

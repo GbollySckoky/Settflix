@@ -9,13 +9,23 @@ import {
   IsIn,
 } from 'class-validator';
 import { PaginationDto } from '../../../common/presentation/dto/pagination.dto.js';
-import { statuses, outcomes } from '../domain/admin.repository.js';
+import {
+  merchantStatuses,
+  statuses,
+  outcomes,
+} from '../domain/admin.repository.js';
 export class DirectoryDto extends PaginationDto {
   @ApiPropertyOptional({ description: 'Partial name or email', maxLength: 100 })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   search?: string;
+}
+export class MerchantFiltersDto extends DirectoryDto {
+  @ApiPropertyOptional({ enum: [...merchantStatuses] })
+  @IsOptional()
+  @IsIn(merchantStatuses)
+  status?: (typeof merchantStatuses)[number];
 }
 export class RecordsDto extends PaginationDto {
   @ApiPropertyOptional({ format: 'uuid' })
