@@ -277,6 +277,7 @@ model Payment {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @onCreate(now()) @onUpdate(now())
 
+  @@unique([merchantId, id])
   @@unique([merchantId, idempotencyKey])
   @@index([merchantId, status])
   @@index([merchantId, createdAt])
@@ -560,4 +561,4 @@ model MerchantApiKey {
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
 
   @@index([merchantId, isActive])
-} 
+}

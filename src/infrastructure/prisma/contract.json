@@ -28,6 +28,10 @@
       "model": "Merchant",
       "namespace": "public"
     },
+    "MerchantApiKey": {
+      "model": "MerchantApiKey",
+      "namespace": "public"
+    },
     "MerchantInvitation": {
       "model": "MerchantInvitation",
       "namespace": "public"
@@ -81,6 +85,19 @@
     "namespaces": {
       "public": {
         "enum": {
+          "ApiKeyEnvironment": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "TEST",
+                "value": "TEST"
+              },
+              {
+                "name": "LIVE",
+                "value": "LIVE"
+              }
+            ]
+          },
           "InvitationStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -1284,6 +1301,21 @@
               }
             },
             "relations": {
+              "apiKeys": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "MerchantApiKey",
+                  "namespace": "public"
+                }
+              },
               "auditLogs": {
                 "cardinality": "1:N",
                 "on": {
@@ -1450,6 +1482,185 @@
               },
               "namespaceId": "public",
               "table": "Merchant"
+            }
+          },
+          "MerchantApiKey": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "environment": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ApiKeyEnvironment",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "expiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "keyHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "keyPreview": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastUsedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdById": {
+                  "column": "createdById"
+                },
+                "environment": {
+                  "column": "environment"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "keyHash": {
+                  "column": "keyHash"
+                },
+                "keyPreview": {
+                  "column": "keyPreview"
+                },
+                "lastUsedAt": {
+                  "column": "lastUsedAt"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "MerchantApiKey"
             }
           },
           "MerchantInvitation": {
@@ -4763,6 +4974,163 @@
               },
               "uniques": []
             },
+            "MerchantApiKey": {
+              "checks": [
+                {
+                  "expression": "\"environment\" IN ('TEST', 'LIVE')",
+                  "name": "MerchantApiKey_environment_check_6cd03fea",
+                  "prefix": "MerchantApiKey_environment_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "environment": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ApiKeyEnvironment",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "keyHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "keyPreview": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastUsedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "MerchantApiKey_merchantId_idx_ee13c67b"
+                  },
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MerchantApiKey"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "MerchantApiKey_merchantId_idx_ee13c67b",
+                  "prefix": "MerchantApiKey_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "isActive"
+                  ],
+                  "name": "MerchantApiKey_merchantId_isActive_idx_4fb4ecff",
+                  "prefix": "MerchantApiKey_merchantId_isActive_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "keyHash"
+                  ]
+                }
+              ]
+            },
             "MerchantInvitation": {
               "checks": [
                 {
@@ -5496,6 +5864,12 @@
                 ]
               },
               "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
                 {
                   "columns": [
                     "merchantId",
@@ -6888,6 +7262,13 @@
             }
           },
           "valueSet": {
+            "ApiKeyEnvironment": {
+              "kind": "valueSet",
+              "values": [
+                "TEST",
+                "LIVE"
+              ]
+            },
             "InvitationStatus": {
               "kind": "valueSet",
               "values": [
@@ -7045,10 +7426,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "80f912a931dc956891e79e3bafa100d7b2bc78150b38fa020b103c7378291945"
+    "storageHash": "1284dccddcd268078786f573462b510f2801109b281ac71558d4ef4fcceb60fc"
   },
   "execution": {
-    "executionHash": "6000256dcc656294b76c6f2073a21c77c234100db49e80b6d57d94791357af0d",
+    "executionHash": "bc3680e9beedd3c0bafd5e1ea156906a3a4bfa71fa27560701c7febd77ad2611",
     "mutations": {
       "defaults": [
         {
@@ -7176,6 +7557,38 @@
           },
           "ref": {
             "entry": "Merchant",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "MerchantApiKey",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "MerchantApiKey",
             "field": "updatedAt",
             "namespace": "public"
           }
