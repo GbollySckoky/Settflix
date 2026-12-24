@@ -1,3 +1,4 @@
+import { HealthModule } from './modules/health/health.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuditLogModule } from './modules/audit-log/audit-log.module.js';
 import { RefundModule } from './modules/refund/refund.module.js';
@@ -18,6 +19,7 @@ import { PrismaModule } from './infrastructure/database/prisma.module.js';
 @Module({
   imports: [
     PrismaModule,
+    HealthModule,
     AdminModule,
     AuthModule,
     MerchantModule,

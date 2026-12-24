@@ -1,3 +1,4 @@
+import { SessionAccess } from '../auth/application/session-access.js';
 import { TransactionMail } from '../../infrastructure/mail/transaction-mail.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -105,6 +106,8 @@ it('restricts refund writes, locks the payment and never resubmits a reserved ke
     .useValue({ notify })
     .overrideProvider(MailService)
     .useValue({})
+    .overrideProvider(SessionAccess)
+    .useValue({ valid: async () => true })
     .overrideProvider(PrismaService)
     .useValue({ db })
     .overrideProvider(MerchantRepository)

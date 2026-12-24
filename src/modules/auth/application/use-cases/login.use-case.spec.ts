@@ -36,5 +36,6 @@ it('signs the authenticated identity without granting a merchant role', async ()
     sub: 'user-1',
     email,
     iat: expect.any(Number),
+    issuedAtMs: expect.any(Number),
   });
 });

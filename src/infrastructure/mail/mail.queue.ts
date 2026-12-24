@@ -48,7 +48,10 @@ export interface MailMessage {
   subject: string;
   text: string;
 }
-export type MailJobData = VerificationEmailJobData | TransactionMailJob;
+export const STAFF_INVITE = 'staff-invitation';
+export type StaffInviteJob = { email: string; token: string; id: string };
+export type MailJobData =
+  StaffInviteJob | VerificationEmailJobData | TransactionMailJob;
 
 // Keep user-supplied references on one line in plain-text messages.
 export function mailLabel(value: string) {

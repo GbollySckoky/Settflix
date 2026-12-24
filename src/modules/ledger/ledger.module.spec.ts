@@ -1,3 +1,4 @@
+import { SessionAccess } from '../auth/application/session-access.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -51,6 +52,8 @@ it('scopes ledger and gateway access to the authenticated merchant membership', 
     .useValue(new ConfigService({ JWT_SECRET_KEY: key }))
     .overrideProvider(MailService)
     .useValue({})
+    .overrideProvider(SessionAccess)
+    .useValue({ valid: async () => true })
     .overrideProvider(PrismaService)
     .useValue({ db })
     .overrideProvider(MerchantRepository)

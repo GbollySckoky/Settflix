@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { UnrecoverableError } from 'bullmq';
 import { expect, it, vi } from 'vitest';
 import { MailProcessor } from './mail.processor.js';
-import { SEND_VERIFICATION_EMAIL_JOB } from './mail.queue.js';
+import { STAFF_INVITE, SEND_VERIFICATION_EMAIL_JOB } from './mail.queue.js';
 import { MailService } from './mail.service.js';
 
 const job = {
@@ -12,15 +12,23 @@ const job = {
 };
 
 async function setup() {
+  const deliverStaffInvite = vi.fn();
   const deliverVerificationEmail = vi.fn();
   const module = await Test.createTestingModule({
     providers: [
       MailProcessor,
       { provide: TransactionMail, useValue: {} },
-      { provide: MailService, useValue: { deliverVerificationEmail } },
+      {
+        provide: MailService,
+        useValue: { deliverVerificationEmail, deliverStaffInvite },
+      },
     ],
   }).compile();
-  return { processor: module.get(MailProcessor), deliverVerificationEmail };
+  return {
+    deliverStaffInvite,
+    processor: module.get(MailProcessor),
+    deliverVerificationEmail,
+  };
 }
 
 it('delivers once without adding another job', async () => {
@@ -50,3 +58,17 @@ it.each([
     expect(deliverVerificationEmail).not.toHaveBeenCalled();
   },
 );
+
+it('delivers staff invitations and rejects malformed tokens', async () => {
+  const { processor, deliverStaffInvite } = await setup();
+  const data = {
+    id: '550e8400-e29b-41d4-a716-446655440000',
+    email: 'staff@example.com',
+    token: 'a'.repeat(64),
+  };
+  await processor.process({ name: STAFF_INVITE, data });
+  await expect(
+    processor.process({ name: STAFF_INVITE, data: { ...data, token: 'bad' } }),
+  ).rejects.toBeInstanceOf(UnrecoverableError);
+  expect(deliverStaffInvite).toHaveBeenCalledExactlyOnceWith(data);
+});

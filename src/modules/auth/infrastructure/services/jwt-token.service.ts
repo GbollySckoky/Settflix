@@ -8,6 +8,8 @@ export class JwtTokenService extends TokenIssuer {
     super();
   }
   signToken(id: string, email: string) {
-    return { access_token: this.jwt.sign({ sub: id, email }) };
+    return {
+      access_token: this.jwt.sign({ sub: id, email, issuedAtMs: Date.now() }),
+    };
   }
 }
