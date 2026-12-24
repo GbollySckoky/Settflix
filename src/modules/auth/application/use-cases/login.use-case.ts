@@ -23,6 +23,7 @@ export class LoginUseCase {
       !(await this.crypto.matchesPassword(dto.passwordHash, user.passwordHash))
     )
       throw new UnauthorizedException('Invalid credentials');
+    if (user.isSuspended) throw new ForbiddenException('Account suspended');
     if (!user.emailVerified)
       throw new ForbiddenException('Verify your email first');
     return {

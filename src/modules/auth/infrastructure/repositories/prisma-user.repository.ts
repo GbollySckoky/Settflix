@@ -65,7 +65,7 @@ export class PrismaUserRepository extends UserRepository {
   async findForLogin(email: string) {
     return (
       (await this.prisma.db.orm.public.User.whereUnique({ email })
-        .select('id', 'email', 'passwordHash', 'emailVerified')
+        .select('id', 'email', 'passwordHash', 'emailVerified', 'isSuspended')
         .first()) ?? null
     );
   }
@@ -93,6 +93,7 @@ export class PrismaUserRepository extends UserRepository {
     const count = await this.prisma.db.orm.public.User.where({
       id,
       emailVerified: false,
+      isSuspended: false,
     })
       .where((u) => u.verificationCodeExpiresAt.lt(cutoff))
       .updateAndCount({
@@ -108,6 +109,7 @@ export class PrismaUserRepository extends UserRepository {
       id,
       verificationCode,
       emailVerified: false,
+      isSuspended: false,
     })
       .where((u) => u.verificationCodeExpiresAt.gt(new Date()))
       .updateAndCount({

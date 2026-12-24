@@ -7,6 +7,7 @@ export type NewUser = Omit<User, 'id'>;
 // Pick selects only the properties you need.
 export type LoginUser = Pick<User, 'id' | 'email' | 'passwordHash'> & {
   emailVerified: boolean;
+  isSuspended: boolean;
 };
 export type VerificationUser = Omit<
   User,

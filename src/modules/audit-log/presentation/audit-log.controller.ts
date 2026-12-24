@@ -28,7 +28,10 @@ const entry: SchemaObject = {
     merchantId: uuid,
     resourceId: uuid,
     action: { type: 'string', enum: [...actions] },
-    actorType: { type: 'string', enum: ['user', 'guest', 'gateway', 'system'] },
+    actorType: {
+      type: 'string',
+      enum: ['user', 'platform_admin', 'guest', 'gateway', 'system'],
+    },
     actorId: { ...uuid, nullable: true },
     previous: { type: 'string', nullable: true },
     current: { type: 'string', nullable: true },

@@ -1,3 +1,4 @@
+import { SessionAccess } from '../auth/application/session-access.js';
 import { TransactionMail } from '../../infrastructure/mail/transaction-mail.js';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -23,12 +24,10 @@ it('enforces read and write roles, validates batches and publishes all routes', 
   const settlements = {
     create: vi.fn().mockResolvedValue({ id }),
     list: vi.fn(),
-    report: vi
-      .fn()
-      .mockResolvedValue({
-        batch: { id, status: 'reported_received' },
-        changed: true,
-      }),
+    report: vi.fn().mockResolvedValue({
+      batch: { id, status: 'reported_received' },
+      changed: true,
+    }),
   };
   const checks = { list: vi.fn() };
   const notify = vi.fn();
@@ -39,6 +38,8 @@ it('enforces read and write roles, validates batches and publishes all routes', 
     .useValue({ notify })
     .overrideProvider(MailService)
     .useValue({})
+    .overrideProvider(SessionAccess)
+    .useValue({ valid: async () => true })
     .overrideProvider(PrismaService)
     .useValue({})
     .overrideProvider(MerchantRepository)

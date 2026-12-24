@@ -3,6 +3,7 @@ export interface MerchantProvider {
   id: string;
   merchantId: string;
   provider: `${PaymentGateway}`;
+  priority?: number;
   isActive: boolean;
   isVerified: boolean;
   createdAt: Date;

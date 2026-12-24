@@ -7,6 +7,7 @@
 //  JWT AUTHENTICATION INVOLVES GENERATING A TOKEN ON THE SERVER-SIDE WHEN A USER LOGS IN, WHICH IS THEN SENT TO THE CLIENT AND STORED (USUALLY IN LOCAL STORAGE OR COOKIES).
 //  FOR SUBSEQUENT REQUESTS, THE CLIENT SENDS THIS TOKEN BACK TO THE SERVER, WHERE IT IS VERIFIED TO GRANT ACCESS TO PROTECTED RESOURCES.
 
+import { SessionAccess } from '../../application/session-access.js';
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -38,7 +39,10 @@ For Settlix, a merchant dashboard might use JWT authentication, while an externa
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(configService: ConfigService) {
+  constructor(
+    configService: ConfigService,
+    private readonly sessions: SessionAccess,
+  ) {
     super({
       // Extracts the JWT from the incoming request header.
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -48,8 +52,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: { sub: string; email: string }) {
+  async validate(payload: {
+    sub: string;
+    email: string;
+    iat: number;
+    issuedAtMs?: number;
+  }) {
     if (!payload.sub || typeof payload.sub !== 'string')
+      throw new UnauthorizedException();
+    if (
+      !(await this.sessions.valid(
+        payload.sub,
+        payload.issuedAtMs ?? payload.iat * 1000,
+      ))
+    )
       throw new UnauthorizedException();
     return { userId: payload.sub, email: payload.email };
   }

@@ -5,6 +5,7 @@ import { UnrecoverableError, type Job } from 'bullmq';
 import { isEmail, isUUID } from 'class-validator';
 import { MailService } from './mail.service.js';
 import {
+  STAFF_INVITE,
   MAIL_QUEUE,
   SEND_VERIFICATION_EMAIL_JOB,
   type MailJobData,
@@ -25,6 +26,17 @@ export class MailProcessor extends WorkerHost {
   async process(job: Pick<Job<MailJobData>, 'name' | 'data'>) {
     if (!job.data || typeof job.data !== 'object')
       throw new UnrecoverableError('Invalid mail job');
+    if ('token' in job.data) {
+      if (
+        job.name !== STAFF_INVITE ||
+        !isEmail(job.data.email) ||
+        !isUUID(job.data.id) ||
+        typeof job.data.token !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(job.data.token)
+      )
+        throw new UnrecoverableError('Invalid staff invite');
+      return this.mail.deliverStaffInvite(job.data);
+    }
     if ('kind' in job.data) {
       const { kind, id, merchantId, status } = job.data;
       if (

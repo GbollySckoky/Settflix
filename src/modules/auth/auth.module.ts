@@ -1,3 +1,6 @@
+import { SessionAccess } from './application/session-access.js';
+import { PasswordRecovery } from './application/password-recovery.js';
+import { PasswordRecoveryController } from './presentation/controllers/password-recovery.controller.js';
 import { MailPort } from './application/ports/mail.port.js';
 import { MailService } from '../../infrastructure/mail/mail.service.js';
 import { ResendVerificationUseCase } from './application/use-cases/resend-verification.use-case.js';
@@ -20,7 +23,7 @@ import { JwtStrategy } from './infrastructure/strategies/jwt.strategy.js';
 import { AuthController } from './presentation/controllers/auth.controller.js';
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, PasswordRecoveryController],
   imports: [
     configuredMailModule,
     PrismaModule,
@@ -34,6 +37,8 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
     }),
   ],
   providers: [
+    SessionAccess,
+    PasswordRecovery,
     {
       provide: MailPort,
       inject: [MailService],
@@ -52,6 +57,12 @@ import { AuthController } from './presentation/controllers/auth.controller.js';
     { provide: AuthCrypto, useClass: AuthCryptoService },
     { provide: TokenIssuer, useClass: JwtTokenService },
   ],
-  exports: [UserRepository, SignupUseCase, LoginUseCase, VerifyEmailUseCase],
+  exports: [
+    AuthCrypto,
+    UserRepository,
+    SignupUseCase,
+    LoginUseCase,
+    VerifyEmailUseCase,
+  ],
 })
 export class AuthModule {}

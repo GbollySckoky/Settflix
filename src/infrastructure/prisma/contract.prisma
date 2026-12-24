@@ -94,7 +94,16 @@ enum JournalEntryType {
   ADJUSTMENT
 }
 
+enum ApiKeyEnvironment {
+  TEST
+  LIVE
+}
+
 model User {
+  resetHash String?
+  resetExpiresAt DateTime?
+  isSuspended Boolean @default(false)
+  sessionsRevokedAt DateTime?
   id                 String  @id @onCreate(uuid())
   firstName          String
   lastName           String
@@ -109,7 +118,6 @@ model User {
   memberships       MerchantMember[]
   sentInvitations   MerchantInvitation[]
   createdMerchants  Merchant[] @relation("MerchantCreator")
-  platformAdmin     PlatformAdmin?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
@@ -137,6 +145,7 @@ model Merchant {
   providers      MerchantProvider[]
   ledgerAccounts LedgerAccount[]
   createdBy User @relation("MerchantCreator", fields: [createdById], references: [id])
+  apiKeys       MerchantApiKey[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
@@ -189,14 +198,34 @@ model MerchantInvitation {
   @@index([merchantId, email])
 }
 
+model PlatformAdminInvitation {
+  id String @id @onCreate(uuid())
+  invitedById String
+  invitedBy PlatformAdmin @relation(fields: [invitedById], references: [id])
+  email String
+  firstName String
+  lastName String
+  role PlatformRole
+  tokenHash String @unique
+  status InvitationStatus @default(PENDING)
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([email])
+}
+
 model PlatformAdmin {
-  id        String       @id @onCreate(uuid())
-  userId    String       @unique
-  role      PlatformRole
-  isActive  Boolean      @default(true)
-
-  user      User         @relation(fields: [userId], references: [id])
-
+  resetHash String?
+  resetExpiresAt DateTime?
+  id String @id @onCreate(uuid())
+  firstName String
+  lastName String
+  email String @unique
+  passwordHash String?
+  emailVerified Boolean @default(false)
+  role PlatformRole
+  isActive Boolean @default(true)
+  sentInvitations PlatformAdminInvitation[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @onCreate(now()) @onUpdate(now())
 }
@@ -284,6 +313,7 @@ model PaymentAttempt {
 }
 
 model MerchantProvider {
+  priority Int @default(100)
   id          String         @id @onCreate(uuid())
   merchantId  String
   provider    PaymentGateway
@@ -507,3 +537,27 @@ model AuditLog {
   @@index([merchantId, actorId])
   @@index([merchantId, action])
 }
+
+model MerchantApiKey {
+  id           String            @id @onCreate(uuid())
+  merchantId   String
+  name         String
+  keyHash      String            @unique
+  keyPreview   String
+  environment  ApiKeyEnvironment
+  isActive     Boolean           @default(true)
+  lastUsedAt   DateTime?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  createdById  String
+
+  merchant Merchant @relation(
+    fields: [merchantId],
+    references: [id]
+  )
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
+  @@index([merchantId, isActive])
+} 

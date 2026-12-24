@@ -11,6 +11,8 @@ import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import { Resend } from 'resend';
 import {
+  STAFF_INVITE,
+  type StaffInviteJob,
   MAIL_QUEUE,
   SEND_VERIFICATION_EMAIL_JOB,
   type VerificationEmailJobData,
@@ -26,7 +28,9 @@ export class MailService {
     config: ConfigService,
     @Optional()
     @InjectQueue(MAIL_QUEUE)
-    private readonly mailQueue?: Queue<VerificationEmailJobData>,
+    private readonly mailQueue?: Queue<
+      VerificationEmailJobData | StaffInviteJob
+    >,
   ) {
     const apiKey = config.getOrThrow<string>('RESEND_MAILER_API_KEY').trim();
     if (!apiKey) throw new Error('RESEND_MAILER_API_KEY is empty');
@@ -42,6 +46,29 @@ export class MailService {
     this.resend = new Resend(apiKey);
   }
 
+  async sendStaffInvite(data: StaffInviteJob) {
+    if (!this.mailQueue) return this.deliverStaffInvite(data);
+    return this.mailQueue.add(STAFF_INVITE, data, {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 1000 },
+      removeOnComplete: true,
+      removeOnFail: true,
+    });
+  }
+  async deliverStaffInvite({ id, email, token }: StaffInviteJob) {
+    await this.deliverMessage(
+      {
+        email,
+        subject: 'Settlix staff invitation',
+        text: [
+          'Use this invitation token on the Settlix staff signup page within 24 hours:',
+          token,
+          'If you did not expect this invitation, ignore this message.',
+        ].join('\n'),
+      },
+      'staff-invite-' + id,
+    );
+  }
   async sendVerificationEmail(email: string, verificationCode: string) {
     const data = { email, verificationCode };
     if (!this.mailQueue) return this.deliverVerificationEmail(data);

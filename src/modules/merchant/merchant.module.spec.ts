@@ -1,3 +1,6 @@
+import { SessionAccess } from '../auth/application/session-access.js';
+import { DashboardStore } from '../../infrastructure/database/dashboard-store.js';
+import { MerchantRole } from './domain/enum/merchant.role.js';
 import { Page } from '../../common/pagination.js';
 import { ResponseInterceptor } from '../../common/presentation/interceptor/response.interceptor.js';
 import { MailService } from '../../infrastructure/mail/mail.service.js';
@@ -23,7 +26,20 @@ it('authenticates merchant requests, paginates lists and binds invitations to th
   const invite = vi.fn().mockResolvedValue({ id: 'i1' });
   const send = vi.fn();
   const key = 'test-only';
+  const dashboard = {
+    profile: vi.fn(),
+    member: vi.fn(),
+    invitations: vi.fn(),
+    revoke: vi.fn(),
+    metrics: vi.fn(),
+    attempts: vi.fn(),
+  };
+  const getMemberRole = vi.fn();
   const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(DashboardStore)
+    .useValue(dashboard)
+    .overrideProvider(SessionAccess)
+    .useValue({ valid: async () => true })
     .overrideProvider(PrismaService)
     .useValue({})
     .overrideProvider(ConfigService)
@@ -34,6 +50,7 @@ it('authenticates merchant requests, paginates lists and binds invitations to th
     .useValue({ send })
     .overrideProvider(MerchantRepository)
     .useValue({
+      getMemberRole,
       invite,
       findForUser,
       GetMerchantMembers,
@@ -69,6 +86,44 @@ it('authenticates merchant requests, paginates lists and binds invitations to th
     });
     await get('/merchants?limit=101').expect(400);
     await get('/merchants/m1/members?page=0').expect(400);
+    const id = '550e8400-e29b-41d4-a716-446655440000';
+    const base = '/merchants/' + id;
+    await get(base + '/me').expect(403);
+    getMemberRole.mockResolvedValue(MerchantRole.VIEWER);
+    await get(base + '/analytics').expect(403);
+    getMemberRole.mockResolvedValue(MerchantRole.FINANCE);
+    await get(base + '/invitations').expect(403);
+    await get(base + '/payment-attempts?merchantId=' + id).expect(400);
+    await get(base + '/payments/' + id + '/attempts').expect(200);
+    expect(dashboard.attempts).toHaveBeenCalledWith(
+      expect.objectContaining({ merchantId: id }),
+      id,
+    );
+    getMemberRole.mockResolvedValue(MerchantRole.OWNER);
+    await get(base + '/me').expect(200);
+    await get(base + '/invitations').expect(200);
+    await get(base + '/analytics').expect(200);
+    await server
+      .patch(base)
+      .set('Authorization', 'Bearer ' + token)
+      .send({ status: 'ACTIVE' })
+      .expect(400);
+    await server
+      .patch(base)
+      .set('Authorization', 'Bearer ' + token)
+      .send({ businessName: 'Market' })
+      .expect(200);
+    await server
+      .patch(base + '/members/' + id + '/role')
+      .set('Authorization', 'Bearer ' + token)
+      .send({ role: 'OWNER' })
+      .expect(400);
+    await server
+      .patch(base + '/members/' + id + '/role')
+      .set('Authorization', 'Bearer ' + token)
+      .send({ role: 'ADMIN' })
+      .expect(200);
+    expect(dashboard.member).toHaveBeenCalledWith('u1', id, id, 'ADMIN');
     const path = '/merchants/m1/invite';
     const body = {
       email: 'new@example.com',
