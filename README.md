@@ -175,3 +175,13 @@ Command | Purpose |
 ## TO EXECUTE THE SEED
 <!-- npx tsx scripts/seed-super-admin.ts -->
 <!-- npm run seed:super-admin -->
+
+## PRISMA
+1. Generate the contract
+<!-- npx prisma contract emit -->
+2. Generate the migration
+<!-- npx prisma migration plan --name settlix-schema -->
+3. Preview the migration
+<!-- npx prisma db migrate --show -->
+4. Apply the migration
+<!-- npx prisma db migrate -->
