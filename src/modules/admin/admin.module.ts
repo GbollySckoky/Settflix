@@ -1,4 +1,6 @@
 import { WebhookMonitor } from './application/webhook-monitor.js';
+import { HealthModule } from '../health/health.module.js';
+import { HealthDetailsController } from '../health/presentation/controller/health-details.controller.js';
 import { Pool } from 'pg';
 import { configuredMailModule } from '../../infrastructure/mail/mail.module.js';
 import { StaffController } from './presentation/staff.controller.js';
@@ -22,6 +24,7 @@ import { PrismaAdminRepository } from './infrastructure/prisma-admin.repository.
 
 @Module({
   imports: [
+    HealthModule,
     configuredMailModule,
     PrismaModule,
 
@@ -29,6 +32,7 @@ import { PrismaAdminRepository } from './infrastructure/prisma-admin.repository.
     JwtModule.register({}),
   ],
   controllers: [
+    HealthDetailsController,
     DashboardController,
     StaffController,
     AdminController,

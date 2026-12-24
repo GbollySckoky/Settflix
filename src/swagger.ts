@@ -20,6 +20,10 @@ export function createApiDocument(app: INestApplication) {
       ].join('\n\n'),
     )
     .setVersion('1.0')
+    .addTag(
+      'Health',
+      'Liveness, readiness and restricted infrastructure diagnostics',
+    )
     .addTag('Auth', 'Authentication and account management')
     .addTag(
       'Settlix Admin',

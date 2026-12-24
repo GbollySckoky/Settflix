@@ -94,6 +94,11 @@ enum JournalEntryType {
   ADJUSTMENT
 }
 
+enum ApiKeyEnvironment {
+  TEST
+  LIVE
+}
+
 model User {
   resetHash String?
   resetExpiresAt DateTime?
@@ -140,6 +145,7 @@ model Merchant {
   providers      MerchantProvider[]
   ledgerAccounts LedgerAccount[]
   createdBy User @relation("MerchantCreator", fields: [createdById], references: [id])
+  apiKeys       MerchantApiKey[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
@@ -531,3 +537,27 @@ model AuditLog {
   @@index([merchantId, actorId])
   @@index([merchantId, action])
 }
+
+model MerchantApiKey {
+  id           String            @id @onCreate(uuid())
+  merchantId   String
+  name         String
+  keyHash      String            @unique
+  keyPreview   String
+  environment  ApiKeyEnvironment
+  isActive     Boolean           @default(true)
+  lastUsedAt   DateTime?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  createdById  String
+
+  merchant Merchant @relation(
+    fields: [merchantId],
+    references: [id]
+  )
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
+  @@index([merchantId, isActive])
+} 

@@ -1,3 +1,4 @@
+import { HealthService } from '../health/domain/health.service.js';
 import { WebhookMonitor } from './application/webhook-monitor.js';
 import { DashboardStore } from '../../infrastructure/database/dashboard-store.js';
 import { StaffStore } from './infrastructure/staff-store.js';
@@ -75,6 +76,13 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
       routing: vi.fn(),
       priority: vi.fn(),
       setSuspended: vi.fn(),
+    })
+    .overrideProvider(HealthService)
+    .useValue({
+      checkHealth: async () => ({
+        status: 'unhealthy',
+        services: { redis: 'down' },
+      }),
     })
     .overrideProvider(WebhookMonitor)
     .useValue({ jobs: vi.fn(), retry: vi.fn() })
@@ -186,6 +194,14 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
         .send({ token: 'bad', password: 'weak' })
         .expect(400);
     }
+    expect(doc.paths['/health/details']?.get?.security).toEqual([
+      { adminBearer: [] },
+    ]);
+    await api.get('/health/details').expect(401);
+    await api
+      .get('/health/details')
+      .set('Authorization', merchantToken)
+      .expect(401);
     const invitation = {
       email: 'STAFF@example.org',
       firstName: 'Sam',
@@ -195,6 +211,10 @@ it('restricts all dashboard reads to verified staff and scopes merchant transact
     for (const role of ['ADMIN', 'SUPPORT', 'FINANCE', 'SUPER_ADMIN']) {
       models.PlatformAdmin.first.mockResolvedValue({ ...staff, role });
       const allowed = role === 'SUPER_ADMIN';
+      await api
+        .get('/health/details')
+        .set('Authorization', token)
+        .expect(allowed || role === 'ADMIN' ? 200 : 403);
       await get('staff').expect(allowed ? 200 : 403);
       await get('auth/invitations').expect(allowed ? 200 : 403);
       await api
