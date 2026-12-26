@@ -3,6 +3,7 @@ import type { MailMessage } from './mail.queue.js';
 // adds jobs to the queue.
 import {
   Injectable,
+  Logger,
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import {
 
 @Injectable()
 export class MailService {
+  private readonly logger = new Logger(MailService.name);
   private readonly resend: Resend;
   private readonly authFromEmail: string;
   private readonly fromEmail: string;
@@ -108,9 +110,25 @@ export class MailService {
       { from: this.fromEmail, to: email, subject, text },
       { idempotencyKey },
     );
-    if (error)
+    if (error) {
+      // Resend messages can contain addresses and submitted values.
+      const reason = /only send testing emails/i.test(error.message)
+        ? 'Testing sender restricted to the account email'
+        : /domain.*not verified/i.test(error.message)
+          ? 'Sender domain is unverified'
+          : undefined;
+      this.logger.error({
+        message: 'Resend email delivery failed',
+        operation: idempotencyKey.startsWith('staff-invite-')
+          ? 'staff-invite'
+          : 'transactional',
+        statusCode: error.statusCode,
+        errorCode: error.name,
+        reason,
+      });
       throw new ServiceUnavailableException(
         'Transaction email delivery failed',
       );
+    }
   }
 }
