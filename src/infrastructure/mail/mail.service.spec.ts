@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
@@ -12,6 +13,7 @@ vi.mock('resend', () => ({
   },
 }));
 afterEach(() => {
+  vi.restoreAllMocks();
   send.mockReset();
 });
 
@@ -72,4 +74,33 @@ it('queues once when BullMQ is available and delivers directly from the worker',
   await service.deliverVerificationEmail(data);
   expect(send).toHaveBeenCalledOnce();
   expect(add).toHaveBeenCalledOnce();
+});
+
+it('logs the Resend rejection safely and keeps the invite response generic', async () => {
+  const service = await setup('');
+  const log = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+  send.mockResolvedValue({
+    error: {
+      name: 'validation_error',
+      statusCode: 403,
+      message: 'You can only send testing emails to owner@example.com',
+    },
+  });
+  await expect(
+    service.sendStaffInvite({
+      id: 'invite-id',
+      email: 'staff@example.com',
+      token: 'secret-token',
+    }),
+  ).rejects.toMatchObject({
+    status: 503,
+    message: 'Transaction email delivery failed',
+  });
+  expect(log).toHaveBeenCalledExactlyOnceWith({
+    message: 'Resend email delivery failed',
+    operation: 'staff-invite',
+    statusCode: 403,
+    errorCode: 'validation_error',
+    reason: 'Testing sender restricted to the account email',
+  });
 });
