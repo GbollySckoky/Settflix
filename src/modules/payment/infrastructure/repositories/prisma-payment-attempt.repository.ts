@@ -335,6 +335,12 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
         status: result.status,
         ...(result.status === 'success' && { paidAt: now }),
       });
+      if (result.status === 'success')
+        await tx.orm.public.CheckoutSession.where({
+          merchantId,
+          idempotencyKey: current.idempotencyKey,
+          status: 'active',
+        }).update({ status: 'completed' });
       if (current.status !== result.status)
         await appendAudit(tx, {
           merchantId,
@@ -344,6 +350,151 @@ export class PrismaPaymentAttemptRepository extends PaymentAttemptRepository {
           previous: current.status,
           current: result.status,
         });
+      if (result.status === 'success') {
+        const { LedgerAccount, JournalEntry, LedgerEntry } = tx.orm.public;
+        const gatewayCode = `gateway-clearing-${current.paymentGateway}`;
+        let clearing = await LedgerAccount.where({
+          merchantId,
+          code: gatewayCode,
+          currency: current.currency,
+        }).first();
+        if (!clearing)
+          clearing = await LedgerAccount.create({
+            merchantId,
+            merchantProviderId: row.merchantProviderId,
+            name: `${current.paymentGateway} clearing`,
+            code: gatewayCode,
+            type: 'ASSET',
+            currency: current.currency,
+          });
+        let payable = await LedgerAccount.where({
+          merchantId,
+          code: 'merchant-payable',
+          currency: current.currency,
+        }).first();
+        if (!payable)
+          payable = await LedgerAccount.create({
+            merchantId,
+            name: 'Merchant payable',
+            code: 'merchant-payable',
+            type: 'LIABILITY',
+            currency: current.currency,
+          });
+        const journal = await JournalEntry.create({
+          merchantId,
+          paymentId: result.paymentId,
+          reference: `PAY-${result.paymentId}`,
+          idempotencyKey: `payment-success:${result.paymentId}`,
+          description: `Successful payment ${current.reference}`,
+          type: 'PAYMENT',
+          currency: current.currency,
+          metadata: {
+            gateway: current.paymentGateway,
+            attemptReference: row.reference,
+          },
+        });
+        await LedgerEntry.create({
+          merchantId,
+          journalEntryId: journal.id,
+          ledgerAccountId: clearing.id,
+          amount: current.amount,
+          direction: 'DEBIT',
+          description: 'Provider receivable',
+        });
+        await LedgerEntry.create({
+          merchantId,
+          journalEntryId: journal.id,
+          ledgerAccountId: payable.id,
+          amount: current.amount,
+          direction: 'CREDIT',
+          description: 'Merchant funds payable',
+        });
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'gateway',
+          action: 'ledger.journal_posted',
+          resourceId: journal.id,
+          current: 'PAYMENT',
+        });
+        const endpoints = await tx.orm.public.MerchantWebhookEndpoint.where({
+          merchantId,
+          isActive: true,
+        }).all();
+        const eventType = 'payment.succeeded';
+        const event = await tx.orm.public.WebhookEvent.create({
+          merchantId,
+          direction: 'OUTGOING',
+          eventType,
+          gateway: current.paymentGateway,
+          reference: current.reference,
+          dedupeKey: `payment:${result.paymentId}:${row.id}:success`,
+          status: 'PROCESSED',
+          processedAt: now,
+          payload: {
+            id: `payment:${result.paymentId}:${row.id}:success`,
+            type: eventType,
+            createdAt: now.toISOString(),
+            data: {
+              paymentId: result.paymentId,
+              reference: current.reference,
+              amount: String(current.amount),
+              currency: current.currency,
+              status: 'success',
+            },
+          },
+        });
+        for (const endpoint of endpoints) {
+          const subscriptions = Array.isArray(endpoint.events)
+            ? endpoint.events
+            : [];
+          if (subscriptions.includes('*') || subscriptions.includes(eventType))
+            await tx.orm.public.WebhookDelivery.create({
+              merchantId,
+              webhookEventId: event.id,
+              endpointId: endpoint.id,
+            });
+        }
+      }
+      if (result.status === 'failed') {
+        const endpoints = await tx.orm.public.MerchantWebhookEndpoint.where({
+          merchantId,
+          isActive: true,
+        }).all();
+        const eventType = 'payment.failed';
+        const event = await tx.orm.public.WebhookEvent.create({
+          merchantId,
+          direction: 'OUTGOING',
+          eventType,
+          gateway: current.paymentGateway,
+          reference: current.reference,
+          dedupeKey: `payment:${result.paymentId}:${row.id}:failed`,
+          status: 'PROCESSED',
+          processedAt: now,
+          payload: {
+            id: `payment:${result.paymentId}:${row.id}:failed`,
+            type: eventType,
+            createdAt: now.toISOString(),
+            data: {
+              paymentId: result.paymentId,
+              reference: current.reference,
+              amount: String(current.amount),
+              currency: current.currency,
+              status: 'failed',
+            },
+          },
+        });
+        for (const endpoint of endpoints) {
+          const subscriptions = Array.isArray(endpoint.events)
+            ? endpoint.events
+            : [];
+          if (subscriptions.includes('*') || subscriptions.includes(eventType))
+            await tx.orm.public.WebhookDelivery.create({
+              merchantId,
+              webhookEventId: event.id,
+              endpointId: endpoint.id,
+            });
+        }
+      }
       return true;
     });
   }

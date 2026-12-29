@@ -154,6 +154,80 @@ export class PrismaRefundRepository extends RefundRepository {
           previous: current.status,
           current: saved.status,
         });
+      if (saved.status === 'processed' && current.status !== 'processed') {
+        const payment = await tx.orm.public.Payment.where({
+          merchantId,
+          id: saved.paymentId,
+        }).first();
+        const attempt = await tx.orm.public.PaymentAttempt.where({
+          paymentId: saved.paymentId,
+          status: 'success',
+        })
+          .orderBy((row) => row.attemptNumber.desc())
+          .first();
+        if (!payment) throw new NotFoundException('Refund payment not found');
+        const clearingCode = `gateway-clearing-${saved.gateway}`;
+        let clearing = await tx.orm.public.LedgerAccount.where({
+          merchantId,
+          code: clearingCode,
+          currency: saved.currency,
+        }).first();
+        if (!clearing)
+          clearing = await tx.orm.public.LedgerAccount.create({
+            merchantId,
+            merchantProviderId: attempt?.merchantProviderId,
+            name: `${saved.gateway} clearing`,
+            code: clearingCode,
+            type: 'ASSET',
+            currency: saved.currency,
+          });
+        let payable = await tx.orm.public.LedgerAccount.where({
+          merchantId,
+          code: 'merchant-payable',
+          currency: saved.currency,
+        }).first();
+        if (!payable)
+          payable = await tx.orm.public.LedgerAccount.create({
+            merchantId,
+            name: 'Merchant payable',
+            code: 'merchant-payable',
+            type: 'LIABILITY',
+            currency: saved.currency,
+          });
+        const journal = await tx.orm.public.JournalEntry.create({
+          merchantId,
+          paymentId: saved.paymentId,
+          reference: `REF-${saved.id}`,
+          idempotencyKey: `refund-processed:${saved.id}`,
+          description: `Processed refund ${saved.id}`,
+          type: 'REFUND',
+          currency: saved.currency,
+          metadata: { refundId: saved.id },
+        });
+        await tx.orm.public.LedgerEntry.create({
+          merchantId,
+          journalEntryId: journal.id,
+          ledgerAccountId: payable.id,
+          amount: String(saved.amount),
+          direction: 'DEBIT',
+          description: 'Refund reduces merchant payable',
+        });
+        await tx.orm.public.LedgerEntry.create({
+          merchantId,
+          journalEntryId: journal.id,
+          ledgerAccountId: clearing.id,
+          amount: String(saved.amount),
+          direction: 'CREDIT',
+          description: 'Refund reduces provider receivable',
+        });
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'system',
+          action: 'ledger.journal_posted',
+          resourceId: journal.id,
+          current: 'REFUND',
+        });
+      }
       return { refund: saved, changed: current.status !== saved.status };
     });
   }

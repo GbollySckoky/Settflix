@@ -10,11 +10,30 @@ import {
   WEBHOOK_QUEUE,
   WebhookProcessor,
 } from './infrastructure/webhook.processor.js';
+import { MerchantModule } from '../merchant/merchant.module.js';
+import { WebhookEndpointController } from './presentation/webhook-endpoint.controller.js';
+import {
+  WebhookDeliveryController,
+  WebhookEventController,
+} from './presentation/webhook-delivery.controller.js';
+import { WebhookEndpointService } from './application/webhook-endpoint.service.js';
+import { WebhookDeliveryService } from './application/webhook-delivery.service.js';
 
 @Module({
-  imports: [ConfigModule, PaymentModule],
-  controllers: [WebhookController],
-  providers: [WebhookSignature, ProcessWebhook, ReceiveWebhook],
+  imports: [ConfigModule, PaymentModule, MerchantModule],
+  controllers: [
+    WebhookController,
+    WebhookEndpointController,
+    WebhookDeliveryController,
+    WebhookEventController,
+  ],
+  providers: [
+    WebhookSignature,
+    ProcessWebhook,
+    ReceiveWebhook,
+    WebhookEndpointService,
+    WebhookDeliveryService,
+  ],
 })
 export class WebhookModule {
   static register(redisUrl = process.env.REDIS_URL?.trim()): DynamicModule {

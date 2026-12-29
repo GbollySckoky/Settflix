@@ -99,6 +99,38 @@ enum ApiKeyEnvironment {
   LIVE
 }
 
+enum RoutingStrategy {
+  AUTOMATIC
+  MANUAL
+  HYBRID
+}
+
+enum WebhookEventDirection {
+  INCOMING
+  OUTGOING
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  RETRYING
+  FAILED
+}
+
+enum ReconciliationRunStatus {
+  RUNNING
+  COMPLETED
+  COMPLETED_WITH_ISSUES
+  FAILED
+}
+
 model User {
   resetHash String?
   resetExpiresAt DateTime?
@@ -146,6 +178,11 @@ model Merchant {
   ledgerAccounts LedgerAccount[]
   createdBy User @relation("MerchantCreator", fields: [createdById], references: [id])
   apiKeys       MerchantApiKey[]
+  routingRules RoutingRule[]
+  checkoutSessions CheckoutSession[]
+  webhookEndpoints MerchantWebhookEndpoint[]
+  webhookEvents WebhookEvent[]
+  reconciliationRuns ReconciliationRun[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @onCreate(now()) @onUpdate(now())
@@ -333,12 +370,107 @@ model MerchantProvider {
   @@index([merchantId, isActive])
 }
 
+model RoutingRule {
+  id         String @id @onCreate(uuid())
+  merchantId String
+  name       String
+  strategy   RoutingStrategy @default(AUTOMATIC)
+  gateway    PaymentGateway?
+  currency   PaymentCurrency?
+  method     PaymentMethod?
+  priority   Int @default(100)
+  isActive   Boolean @default(true)
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @onCreate(now()) @onUpdate(now())
+
+  @@unique([merchantId, name])
+  @@index([merchantId, isActive, priority])
+}
+
+model CheckoutSession {
+  id             String @id @onCreate(uuid())
+  merchantId     String
+  createdById    String
+  reference      String
+  idempotencyKey String
+  amount         NumericString(10, 2)
+  currency       PaymentCurrency
+  metadata       Json
+  status         String @default("active")
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @onCreate(now()) @onUpdate(now())
+  merchant       Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, idempotencyKey])
+  @@index([merchantId, expiresAt])
+}
+
+model MerchantWebhookEndpoint {
+  id         String @id @onCreate(uuid())
+  merchantId String
+  url        String
+  secretEncrypted String
+  isActive   Boolean @default(true)
+  events     Json
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  deliveries WebhookDelivery[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @onCreate(now()) @onUpdate(now())
+
+  @@index([merchantId, isActive])
+  @@unique([merchantId, id])
+}
+
+model WebhookEvent {
+  id          String @id @onCreate(uuid())
+  merchantId  String
+  direction   WebhookEventDirection
+  eventType   String
+  gateway     PaymentGateway?
+  reference   String?
+  dedupeKey   String
+  payload     Json
+  status      WebhookEventStatus @default(RECEIVED)
+  receivedAt  DateTime @default(now())
+  processedAt DateTime?
+  merchant    Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  deliveries  WebhookDelivery[]
+
+  @@unique([merchantId, dedupeKey])
+  @@unique([merchantId, id])
+  @@index([merchantId, direction, receivedAt])
+  @@index([merchantId, status, receivedAt])
+}
+
+model WebhookDelivery {
+  id             String @id @onCreate(uuid())
+  merchantId     String
+  webhookEventId String
+  endpointId     String
+  status         WebhookDeliveryStatus @default(PENDING)
+  attemptCount   Int @default(0)
+  nextAttemptAt  DateTime?
+  lastAttemptAt  DateTime?
+  responseStatus Int?
+  lastError      String?
+  deliveredAt    DateTime?
+  event          WebhookEvent @relation(fields: [merchantId, webhookEventId], references: [merchantId, id], onDelete: Restrict)
+  endpoint       MerchantWebhookEndpoint @relation(fields: [merchantId, endpointId], references: [merchantId, id], onDelete: Restrict)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @onCreate(now()) @onUpdate(now())
+
+  @@unique([webhookEventId, endpointId])
+  @@index([merchantId, status, nextAttemptAt])
+}
+
 model LedgerEntry {
   id              String          @id @onCreate(uuid())
   merchantId      String
   journalEntryId  String
   ledgerAccountId String
-  amount          NumericString(10, 2)
+  amount          NumericString(16, 2)
   direction       LedgerDirection
   description     String?
 
@@ -448,6 +580,40 @@ model Reconciliation {
 
   @@unique([merchantId, paymentId, id])
   @@index([merchantId, paymentId, createdAt])
+  @@index([merchantId, outcome, createdAt])
+}
+
+model ReconciliationRun {
+  id          String @id @onCreate(uuid())
+  merchantId  String
+  createdById String
+  status      ReconciliationRunStatus @default(RUNNING)
+  totalItems  Int @default(0)
+  matched     Int @default(0)
+  issues      Int @default(0)
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  merchant    Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  items       ReconciliationItem[]
+
+  @@index([merchantId, startedAt])
+  @@index([merchantId, status, startedAt])
+  @@unique([merchantId, id])
+}
+
+model ReconciliationItem {
+  id                String @id @onCreate(uuid())
+  merchantId        String
+  runId             String
+  paymentId         String
+  reconciliationId  String?
+  outcome           ReconciliationOutcome
+  reason            String
+  run               ReconciliationRun @relation(fields: [merchantId, runId], references: [merchantId, id], onDelete: Restrict)
+  reconciliation    Reconciliation? @relation(fields: [merchantId, paymentId, reconciliationId], references: [merchantId, paymentId, id], onDelete: Restrict)
+  createdAt         DateTime @default(now())
+
+  @@index([merchantId, runId])
   @@index([merchantId, outcome, createdAt])
 }
 

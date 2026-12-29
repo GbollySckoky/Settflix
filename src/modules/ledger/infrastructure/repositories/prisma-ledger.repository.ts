@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
 import { isUniqueViolation } from '../../../../infrastructure/database/unique-violation.js';
+import { createHash } from 'node:crypto';
 import {
   Page,
   pageBounds,
@@ -14,6 +15,7 @@ import {
 import {
   LedgerRepository,
   type EntryFilters,
+  type JournalPostInput,
 } from '../../domain/repositories/ledger.repository.js';
 import type { CreateAccount } from '../../domain/entities/ledger.entity.js';
 @Injectable()
@@ -118,5 +120,91 @@ export class PrismaLedgerRepository extends LedgerRepository {
         .all(),
     ]);
     return new Page(rows, total, bounds);
+  }
+
+  async postJournal(
+    merchantId: string,
+    userId: string,
+    input: JournalPostInput,
+  ) {
+    const payloadHash = createHash('sha256')
+      .update(JSON.stringify(input))
+      .digest('hex');
+    try {
+      return await this.prisma.db.transaction(async (tx) => {
+        const { LedgerAccount, JournalEntry, LedgerEntry } = tx.orm.public;
+        const accountIds = [
+          ...new Set(input.entries.map((entry) => entry.ledgerAccountId)),
+        ];
+        const accounts = await LedgerAccount.where({ merchantId })
+          .where((account) => account.id.in(accountIds))
+          .all();
+        if (
+          accounts.length !== accountIds.length ||
+          accounts.some(
+            (account) =>
+              !account.isActive || account.currency !== input.currency,
+          )
+        )
+          throw new ConflictException(
+            'Every journal account must be active and use the journal currency',
+          );
+        const prior = await JournalEntry.where({
+          merchantId,
+          idempotencyKey: input.idempotencyKey,
+        }).first();
+        if (prior) {
+          if (
+            (prior.metadata as { payloadHash?: string } | null)?.payloadHash !==
+            payloadHash
+          )
+            throw new ConflictException(
+              'Journal idempotency key was used for different entries',
+            );
+          const entries = await LedgerEntry.where({
+            merchantId,
+            journalEntryId: prior.id,
+          }).all();
+          return { ...prior, entries };
+        }
+        const journal = await JournalEntry.create({
+          merchantId,
+          paymentId: input.paymentId,
+          reference: input.reference.trim(),
+          idempotencyKey: input.idempotencyKey,
+          description: input.description.trim(),
+          type: input.type,
+          currency: input.currency,
+          metadata: { payloadHash },
+        });
+        const entries = [];
+        for (const entry of input.entries)
+          entries.push(
+            await LedgerEntry.create({
+              merchantId,
+              journalEntryId: journal.id,
+              ledgerAccountId: entry.ledgerAccountId,
+              amount: entry.amount,
+              direction: entry.direction,
+              description: entry.description?.trim(),
+            }),
+          );
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'user',
+          actorId: userId,
+          action: 'ledger.journal_posted',
+          resourceId: journal.id,
+          current: input.type,
+        });
+        return { ...journal, entries };
+      });
+    } catch (error) {
+      if (isUniqueViolation(error))
+        throw new ConflictException(
+          'Journal reference or idempotency key already exists',
+        );
+      throw error;
+    }
   }
 }

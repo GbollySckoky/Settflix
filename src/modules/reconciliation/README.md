@@ -1,0 +1,3 @@
+# Payment reconciliation
+
+Individual checks remain available at `POST /merchants/{merchantId}/reconciliations/{paymentId}`. Owners, admins and finance members can create a batch at `POST /merchants/{merchantId}/reconciliations/runs` with up to 50 payment IDs, then inspect runs through `GET /merchants/{merchantId}/reconciliations/runs` and `GET /merchants/{merchantId}/reconciliations/runs/{runId}`. Each item is verified directly with its provider; the run records item outcomes and totals. Checks run in groups of five. This is an on-demand batch API, not a scheduled or settlement-file reconciliation job.

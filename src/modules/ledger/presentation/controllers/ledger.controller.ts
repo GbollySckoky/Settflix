@@ -16,7 +16,11 @@ type AuthRequest = { user: { userId: string } };
 import { ApiPage } from '../../../../common/presentation/decorator/api-page.decorator.js';
 import { PaginationDto } from '../../../../common/presentation/dto/pagination.dto.js';
 import { LedgerService } from '../../application/ledger.service.js';
-import { CreateAccountDto, EntryFiltersDto } from '../dto/ledger.dto.js';
+import {
+  CreateAccountDto,
+  EntryFiltersDto,
+  PostJournalDto,
+} from '../dto/ledger.dto.js';
 @ApiTags('Ledger')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
@@ -31,6 +35,17 @@ export class LedgerController {
     @Body() dto: CreateAccountDto,
   ) {
     return this.ledger.createAccount(req.user.userId, merchantId, dto);
+  }
+  @Post('journals')
+  @ApiOperation({
+    summary: 'Post an idempotent, balanced ledger journal as owner',
+  })
+  postJournal(
+    @Req() req: AuthRequest,
+    @Param('merchantId', ParseUUIDPipe) merchantId: string,
+    @Body() dto: PostJournalDto,
+  ) {
+    return this.ledger.postJournal(req.user.userId, merchantId, dto);
   }
   @Get('accounts')
   @ApiOperation({

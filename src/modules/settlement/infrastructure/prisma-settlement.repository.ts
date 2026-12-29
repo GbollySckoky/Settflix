@@ -146,6 +146,93 @@ export class PrismaSettlementRepository extends SettlementRepository {
             : 'discrepancy',
       });
       if (!updated) throw new NotFoundException('Settlement not found');
+      if (updated.status === 'reported_received') {
+        const { LedgerAccount, JournalEntry, LedgerEntry } = tx.orm.public;
+        const clearingCode = `gateway-clearing-${updated.gateway}`;
+        let clearing = await LedgerAccount.where({
+          merchantId,
+          code: clearingCode,
+          currency: updated.currency,
+        }).first();
+        if (!clearing)
+          clearing = await LedgerAccount.create({
+            merchantId,
+            name: `${updated.gateway} clearing`,
+            code: clearingCode,
+            type: 'ASSET',
+            currency: updated.currency,
+          });
+        let payable = await LedgerAccount.where({
+          merchantId,
+          code: 'merchant-payable',
+          currency: updated.currency,
+        }).first();
+        if (!payable)
+          payable = await LedgerAccount.create({
+            merchantId,
+            name: 'Merchant payable',
+            code: 'merchant-payable',
+            type: 'LIABILITY',
+            currency: updated.currency,
+          });
+        let fees = null;
+        if (cents(updated.feeAmount) > 0n) {
+          fees = await LedgerAccount.where({
+            merchantId,
+            code: 'processor-fees',
+            currency: updated.currency,
+          }).first();
+          if (!fees)
+            fees = await LedgerAccount.create({
+              merchantId,
+              name: 'Processor fees',
+              code: 'processor-fees',
+              type: 'EXPENSE',
+              currency: updated.currency,
+            });
+        }
+        const journal = await JournalEntry.create({
+          merchantId,
+          reference: `SET-${updated.id}`,
+          idempotencyKey: `settlement-received:${updated.id}`,
+          description: `Settlement received ${updated.reference}`,
+          type: 'SETTLEMENT',
+          currency: updated.currency,
+          metadata: { settlementId: updated.id },
+        });
+        await LedgerEntry.create({
+          merchantId,
+          journalEntryId: journal.id,
+          ledgerAccountId: payable.id,
+          amount: updated.netAmount,
+          direction: 'DEBIT',
+          description: 'Merchant payout settled',
+        });
+        if (fees)
+          await LedgerEntry.create({
+            merchantId,
+            journalEntryId: journal.id,
+            ledgerAccountId: fees.id,
+            amount: updated.feeAmount,
+            direction: 'DEBIT',
+            description: 'Provider processing fees',
+          });
+        await LedgerEntry.create({
+          merchantId,
+          journalEntryId: journal.id,
+          ledgerAccountId: clearing.id,
+          amount: updated.grossAmount,
+          direction: 'CREDIT',
+          description: 'Provider receivable settled',
+        });
+        await appendAudit(tx, {
+          merchantId,
+          actorType: 'system',
+          action: 'ledger.journal_posted',
+          resourceId: journal.id,
+          current: 'SETTLEMENT',
+        });
+      }
       await appendAudit(tx, {
         merchantId,
         actorType: 'user',
