@@ -20,6 +20,7 @@ import { PaymentAttemptRepository } from './domain/repository/payment-attempt.re
 import { PaymentRepository } from './domain/repository/payment.repository.js';
 import { PrismaPaymentAttemptRepository } from './infrastructure/repositories/prisma-payment-attempt.repository.js';
 import { PrismaPaymentRepository } from './infrastructure/repositories/prisma-payment.repository.js';
+import { ApiKeyModule } from '../api-key/api-key.module.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { PrismaPaymentRepository } from './infrastructure/repositories/prisma-pa
     PrismaModule,
     MerchantModule,
     MerchantProviderModule,
+    ApiKeyModule,
   ],
   controllers: [PaymentController],
   providers: [

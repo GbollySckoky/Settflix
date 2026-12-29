@@ -1,6 +1,14 @@
 import { appendAudit } from '../../audit-log/infrastructure/append-audit.js';
-import { Injectable, ConflictException } from '@nestjs/common';
-import { Page, pageBounds } from '../../../common/pagination.js';
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  Page,
+  pageBounds,
+  type Pagination,
+} from '../../../common/pagination.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import {
   ReconciliationRepository,
@@ -69,5 +77,84 @@ export class PrismaReconciliationRepository extends ReconciliationRepository {
         .all(),
     ]);
     return new Page(rows, total, bounds);
+  }
+
+  createRun(merchantId: string, userId: string, totalItems: number) {
+    return this.prisma.db.transaction(async (tx) => {
+      const run = await tx.orm.public.ReconciliationRun.create({
+        merchantId,
+        createdById: userId,
+        totalItems,
+      });
+      await appendAudit(tx, {
+        merchantId,
+        actorType: 'user',
+        actorId: userId,
+        action: 'reconciliation.run_created',
+        resourceId: run.id,
+        current: String(totalItems),
+      });
+      return run;
+    });
+  }
+
+  async addRunItem(input: {
+    merchantId: string;
+    runId: string;
+    paymentId: string;
+    reconciliationId: string | null;
+    outcome: Check['outcome'];
+    reason: string;
+  }) {
+    await this.prisma.db.orm.public.ReconciliationItem.create(input);
+  }
+
+  async finishRun(
+    merchantId: string,
+    runId: string,
+    matched: number,
+    issues: number,
+  ) {
+    const status = issues ? 'COMPLETED_WITH_ISSUES' : 'COMPLETED';
+    await this.prisma.db.orm.public.ReconciliationRun.where({
+      merchantId,
+      id: runId,
+    }).update({
+      status,
+      matched,
+      issues,
+      completedAt: new Date(),
+    });
+  }
+
+  async listRuns(merchantId: string, filters: Pagination) {
+    const bounds = pageBounds(filters);
+    const query = this.prisma.db.orm.public.ReconciliationRun.where({
+      merchantId,
+    });
+    const [{ total }, rows] = await Promise.all([
+      query.aggregate((a) => ({ total: a.count() })),
+      query
+        .orderBy((run) => run.startedAt.desc())
+        .offset(bounds.offset)
+        .limit(bounds.limit)
+        .all(),
+    ]);
+    return new Page(rows, total, bounds);
+  }
+
+  async runDetails(merchantId: string, runId: string) {
+    const run = await this.prisma.db.orm.public.ReconciliationRun.where({
+      merchantId,
+      id: runId,
+    }).first();
+    if (!run) throw new NotFoundException('Reconciliation run not found');
+    const items = await this.prisma.db.orm.public.ReconciliationItem.where({
+      merchantId,
+      runId,
+    })
+      .orderBy((item) => item.createdAt.asc())
+      .all();
+    return { ...run, items };
   }
 }

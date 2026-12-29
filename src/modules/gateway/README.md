@@ -14,12 +14,12 @@ Owners can inspect routing with `GET /merchants/{merchantId}/routing` and set a 
 
 All routes below use POST under /merchants/{merchantId}/payments.
 
-- An authenticated owner or admin calls /checkout-sessions with amount, currency, reference, idempotencyKey and optional metadata. The resulting checkoutToken expires after 15 minutes. Its payload is readable. Keep secrets out of metadata.
+- An authenticated owner or admin calls /checkout-sessions with amount, currency, reference, idempotencyKey and optional metadata. Server integrations can call /api/checkout-sessions using the merchant `x-api-key`. Checkout sessions are stored and the resulting checkoutToken expires after 15 minutes. Its payload is readable. Keep secrets out of metadata.
 - The guest sends checkoutToken, optional paymentGateway, paymentMethod and a customer object containing firstName, lastName, email and phone to /initialize. Redirect the browser to data.checkoutUrl. Repeated requests with the same order and method reuse the pending checkout. Keep the token for the return page and avoid putting it in the URL.
 - On return, send only checkoutToken to /verify. The server queries the provider. Use /status with the same body to read local state without a provider call. The redirect alone does not establish payment success.
 - If the token expires, an authorized merchant can issue a fresh one using the exact original order. An unresolved initialization without a URL blocks a second attempt. Check the provider before taking further action. Monnify needs the returned transaction reference for verification, so a lost initialization response can require manual reconciliation.
 
-Inbound payment webhooks are documented in ../webhook/README.md. Ledger posting remains pending.
+Inbound and merchant-facing webhooks are documented in ../webhook/README.md. Successful payments post a balanced ledger journal; see ../ledger/README.md.
 
 ## Provider references
 
@@ -32,3 +32,5 @@ Inbound payment webhooks are documented in ../webhook/README.md. Ledger posting 
 Omit paymentGateway on /initialize to try locally eligible providers in the order Paystack, Flutterwave, Monnify. Settlix checks merchant activation, verification, method support and configuration before contacting one gateway. An explicit selection stays pinned.
 
 After verification records a failed attempt, POST /retry with the same checkout token, customer and payment method. Omit paymentGateway to use the next eligible unused provider. Each retry creates a new hosted checkout, so the guest must complete the new checkout. Never retry an unknown or pending charge on another gateway. A timeout requires verification or manual investigation.
+
+Owners can create rules at `POST /merchants/{merchantId}/routing-rules`. Rules may constrain a gateway, currency and method and set priority. `AUTOMATIC` routes by priority, `MANUAL` requires an explicit gateway, and `HYBRID` accepts an explicit gateway or falls back to priority. Existing provider priorities remain the fallback when no matching rule is configured.

@@ -15,6 +15,8 @@ import { AppService } from './app.service.js';
 import { MerchantModule } from './modules/merchant/merchant.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { PrismaModule } from './infrastructure/database/prisma.module.js';
+import { ApiKeyModule } from './modules/api-key/api-key.module.js';
+import { RoutingModule } from './modules/routing/routing.module.js';
 
 @Module({
   imports: [
@@ -32,6 +34,8 @@ import { PrismaModule } from './infrastructure/database/prisma.module.js';
     ReconciliationModule,
     SettlementModule,
     WebhookModule.register(),
+    ApiKeyModule,
+    RoutingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

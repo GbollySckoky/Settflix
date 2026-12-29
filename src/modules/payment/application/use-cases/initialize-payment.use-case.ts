@@ -78,7 +78,7 @@ export class InitializePaymentUseCase {
     },
     retry = false,
   ) {
-    const order = this.sessions.read(merchantId, checkoutToken);
+    const order = await this.sessions.read(merchantId, checkoutToken);
 
     const existing = await this.payments.findByIdempotencyKey(
       merchantId,

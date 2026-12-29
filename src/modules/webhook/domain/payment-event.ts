@@ -2,7 +2,9 @@ import { PaymentGateway } from '../../payment/domain/enum/payment-gateway.js';
 export interface PaymentEvent {
   gateway: PaymentGateway;
   reference: string;
+  eventType: string;
   providerReference?: string;
+  webhookEventId?: string;
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -18,17 +20,21 @@ export function paymentEvent(
   const data = record(body.data);
   let reference: unknown;
   let providerReference: unknown;
+  let eventType = '';
   switch (gateway) {
     case PaymentGateway.PAYSTACK:
       if (body.event !== 'charge.success') return null;
+      eventType = 'charge.success';
       reference = data?.reference;
       break;
     case PaymentGateway.FLUTTERWAVE:
       if ((body.event ?? body.type) !== 'charge.completed') return null;
+      eventType = 'charge.completed';
       reference = data?.tx_ref ?? data?.reference;
       break;
     case PaymentGateway.MONNIFY: {
       if (body.eventType !== 'SUCCESSFUL_TRANSACTION') return null;
+      eventType = 'SUCCESSFUL_TRANSACTION';
       const info = record(body.eventData);
       reference = info?.paymentReference;
       providerReference = info?.transactionReference;
@@ -48,6 +54,6 @@ export function paymentEvent(
   )
     throw new Error('Invalid reference');
   return typeof providerReference === 'string'
-    ? { gateway, reference, providerReference }
-    : { gateway, reference };
+    ? { gateway, reference, eventType, providerReference }
+    : { gateway, reference, eventType };
 }

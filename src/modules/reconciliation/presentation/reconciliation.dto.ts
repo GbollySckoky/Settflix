@@ -1,5 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID, IsIn } from 'class-validator';
+import {
+  IsOptional,
+  IsUUID,
+  IsIn,
+  IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
+  ArrayUnique,
+} from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 import { PaginationDto } from '../../../common/presentation/dto/pagination.dto.js';
 import type { Outcome } from '../domain/reconciliation.js';
 const outcomes: Outcome[] = [
@@ -18,4 +27,19 @@ export class ReconciliationFilters extends PaginationDto {
   @IsOptional()
   @IsIn(outcomes)
   outcome?: Outcome;
+}
+
+export class CreateReconciliationRunDto {
+  @ApiProperty({
+    type: [String],
+    minItems: 1,
+    maxItems: 50,
+    uniqueItems: true,
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  paymentIds: string[];
 }
