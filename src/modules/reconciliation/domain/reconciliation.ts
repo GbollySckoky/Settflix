@@ -29,6 +29,33 @@ export abstract class ReconciliationRepository {
     merchantId: string,
     filters: Pagination & { paymentId?: string; outcome?: Outcome },
   ): Promise<Page<Result>>;
+  abstract createRun(
+    merchantId: string,
+    userId: string,
+    totalItems: number,
+  ): Promise<{ id: string; merchantId: string }>;
+  abstract addRunItem(input: {
+    merchantId: string;
+    runId: string;
+    paymentId: string;
+    reconciliationId: string | null;
+    outcome: Outcome;
+    reason: string;
+  }): Promise<void>;
+  abstract finishRun(
+    merchantId: string,
+    runId: string,
+    matched: number,
+    issues: number,
+  ): Promise<void>;
+  abstract listRuns(
+    merchantId: string,
+    filters: Pagination,
+  ): Promise<Page<Record<string, unknown>>>;
+  abstract runDetails(
+    merchantId: string,
+    runId: string,
+  ): Promise<Record<string, unknown>>;
 }
 
 export function compare(

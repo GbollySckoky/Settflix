@@ -40,7 +40,9 @@ import {
 } from '../dto/checkout.dto.js';
 import { PaginationDto } from '../../../../common/presentation/dto/pagination.dto.js';
 import { ApiPage } from '../../../../common/presentation/decorator/api-page.decorator.js';
+import { ApiKeyGuard } from '../../../api-key/presentation/api-key.guard.js';
 type AuthRequest = { user: { userId: string } };
+type ApiKeyRequest = { apiKey: { createdById: string } };
 @ApiTags('Payments')
 @ApiParam({
   name: 'merchantId',
@@ -76,6 +78,25 @@ export class PaymentController {
     @Body() dto: CreateCheckoutDto,
   ) {
     return this.sessions.create(req.user.userId, merchantId, dto);
+  }
+
+  @Post('api/checkout-sessions')
+  @UseGuards(ApiKeyGuard)
+  @ApiOperation({
+    summary: 'Create a checkout session using a merchant API key',
+    description:
+      'Send the key in the x-api-key header. The returned guest token is valid for 15 minutes.',
+  })
+  createWithApiKey(
+    @Req() req: ApiKeyRequest,
+    @Param('merchantId', ParseUUIDPipe) merchantId: string,
+    @Body() dto: CreateCheckoutDto,
+  ) {
+    return this.sessions.createForApiKey(
+      req.apiKey.createdById,
+      merchantId,
+      dto,
+    );
   }
   @Post('initialize')
   @UseGuards(ActiveMerchantGuard)

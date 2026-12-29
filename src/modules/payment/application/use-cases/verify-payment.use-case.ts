@@ -23,7 +23,7 @@ export class VerifyPaymentUseCase {
     private readonly gateways: GatewayResolver,
   ) {}
   async execute(merchantId: string, checkoutToken: string) {
-    const order = this.sessions.read(merchantId, checkoutToken);
+    const order = await this.sessions.read(merchantId, checkoutToken);
     const payment = await this.payments.findByIdempotencyKey(
       merchantId,
       order.idempotencyKey,

@@ -7,6 +7,20 @@ import type {
 } from '../entities/ledger.entity.js';
 export type EntryFilters = Pagination &
   Partial<Pick<LedgerEntry, 'ledgerAccountId' | 'journalEntryId'>>;
+export type JournalPostInput = {
+  paymentId?: string;
+  reference: string;
+  idempotencyKey: string;
+  description: string;
+  type: JournalEntry['type'];
+  currency: JournalEntry['currency'];
+  entries: Array<{
+    ledgerAccountId: string;
+    amount: string;
+    direction: LedgerEntry['direction'];
+    description?: string;
+  }>;
+};
 export abstract class LedgerRepository {
   abstract createAccount(
     merchantId: string,
@@ -25,4 +39,9 @@ export abstract class LedgerRepository {
     merchantId: string,
     filters: EntryFilters,
   ): Promise<Page<LedgerEntry>>;
+  abstract postJournal(
+    merchantId: string,
+    userId: string,
+    input: JournalPostInput,
+  ): Promise<JournalEntry & { entries: LedgerEntry[] }>;
 }

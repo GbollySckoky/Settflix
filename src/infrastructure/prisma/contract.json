@@ -8,6 +8,10 @@
       "model": "AuditLog",
       "namespace": "public"
     },
+    "CheckoutSession": {
+      "model": "CheckoutSession",
+      "namespace": "public"
+    },
     "Customer": {
       "model": "Customer",
       "namespace": "public"
@@ -44,6 +48,10 @@
       "model": "MerchantProvider",
       "namespace": "public"
     },
+    "MerchantWebhookEndpoint": {
+      "model": "MerchantWebhookEndpoint",
+      "namespace": "public"
+    },
     "Payment": {
       "model": "Payment",
       "namespace": "public"
@@ -64,8 +72,20 @@
       "model": "Reconciliation",
       "namespace": "public"
     },
+    "ReconciliationItem": {
+      "model": "ReconciliationItem",
+      "namespace": "public"
+    },
+    "ReconciliationRun": {
+      "model": "ReconciliationRun",
+      "namespace": "public"
+    },
     "Refund": {
       "model": "Refund",
+      "namespace": "public"
+    },
+    "RoutingRule": {
+      "model": "RoutingRule",
       "namespace": "public"
     },
     "Settlement": {
@@ -78,6 +98,14 @@
     },
     "User": {
       "model": "User",
+      "namespace": "public"
+    },
+    "WebhookDelivery": {
+      "model": "WebhookDelivery",
+      "namespace": "public"
+    },
+    "WebhookEvent": {
+      "model": "WebhookEvent",
       "namespace": "public"
     }
   },
@@ -435,6 +463,27 @@
               }
             ]
           },
+          "ReconciliationRunStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "RUNNING",
+                "value": "RUNNING"
+              },
+              {
+                "name": "COMPLETED",
+                "value": "COMPLETED"
+              },
+              {
+                "name": "COMPLETED_WITH_ISSUES",
+                "value": "COMPLETED_WITH_ISSUES"
+              },
+              {
+                "name": "FAILED",
+                "value": "FAILED"
+              }
+            ]
+          },
           "RefundStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -460,6 +509,23 @@
               }
             ]
           },
+          "RoutingStrategy": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "AUTOMATIC",
+                "value": "AUTOMATIC"
+              },
+              {
+                "name": "MANUAL",
+                "value": "MANUAL"
+              },
+              {
+                "name": "HYBRID",
+                "value": "HYBRID"
+              }
+            ]
+          },
           "SettlementStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -474,6 +540,61 @@
               {
                 "name": "discrepancy",
                 "value": "discrepancy"
+              }
+            ]
+          },
+          "WebhookDeliveryStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDING",
+                "value": "PENDING"
+              },
+              {
+                "name": "DELIVERED",
+                "value": "DELIVERED"
+              },
+              {
+                "name": "RETRYING",
+                "value": "RETRYING"
+              },
+              {
+                "name": "FAILED",
+                "value": "FAILED"
+              }
+            ]
+          },
+          "WebhookEventDirection": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "INCOMING",
+                "value": "INCOMING"
+              },
+              {
+                "name": "OUTGOING",
+                "value": "OUTGOING"
+              }
+            ]
+          },
+          "WebhookEventStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "RECEIVED",
+                "value": "RECEIVED"
+              },
+              {
+                "name": "PROCESSING",
+                "value": "PROCESSING"
+              },
+              {
+                "name": "PROCESSED",
+                "value": "PROCESSED"
+              },
+              {
+                "name": "FAILED",
+                "value": "FAILED"
               }
             ]
           }
@@ -598,6 +719,173 @@
               },
               "namespaceId": "public",
               "table": "AuditLog"
+            }
+          },
+          "CheckoutSession": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "currency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentCurrency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "idempotencyKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "metadata": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "reference": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdById": {
+                  "column": "createdById"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "idempotencyKey": {
+                  "column": "idempotencyKey"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "metadata": {
+                  "column": "metadata"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "CheckoutSession"
             }
           },
           "Customer": {
@@ -1096,7 +1384,7 @@
                   "codecId": "pg/numeric@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 10,
+                    "precision": 16,
                     "scale": 2
                   }
                 }
@@ -1331,6 +1619,21 @@
                   "namespace": "public"
                 }
               },
+              "checkoutSessions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "CheckoutSession",
+                  "namespace": "public"
+                }
+              },
               "createdBy": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -1437,6 +1740,36 @@
                   "namespace": "public"
                 }
               },
+              "reconciliationRuns": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "ReconciliationRun",
+                  "namespace": "public"
+                }
+              },
+              "routingRules": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "RoutingRule",
+                  "namespace": "public"
+                }
+              },
               "settlements": {
                 "cardinality": "1:N",
                 "on": {
@@ -1449,6 +1782,36 @@
                 },
                 "to": {
                   "model": "Settlement",
+                  "namespace": "public"
+                }
+              },
+              "webhookEndpoints": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "MerchantWebhookEndpoint",
+                  "namespace": "public"
+                }
+              },
+              "webhookEvents": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId"
+                  ]
+                },
+                "to": {
+                  "model": "WebhookEvent",
                   "namespace": "public"
                 }
               }
@@ -2179,6 +2542,137 @@
               },
               "namespaceId": "public",
               "table": "MerchantProvider"
+            }
+          },
+          "MerchantWebhookEndpoint": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "events": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "secretEncrypted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "deliveries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "endpointId"
+                  ]
+                },
+                "to": {
+                  "model": "WebhookDelivery",
+                  "namespace": "public"
+                }
+              },
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "events": {
+                  "column": "events"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "secretEncrypted": {
+                  "column": "secretEncrypted"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "url": {
+                  "column": "url"
+                }
+              },
+              "namespaceId": "public",
+              "table": "MerchantWebhookEndpoint"
             }
           },
           "Payment": {
@@ -3273,6 +3767,292 @@
               "table": "Reconciliation"
             }
           },
+          "ReconciliationItem": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "outcome": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ReconciliationOutcome",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "paymentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "reconciliationId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "runId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "reconciliation": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "paymentId",
+                    "reconciliationId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "paymentId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Reconciliation",
+                  "namespace": "public"
+                }
+              },
+              "run": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "runId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ReconciliationRun",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "outcome": {
+                  "column": "outcome"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
+                "reason": {
+                  "column": "reason"
+                },
+                "reconciliationId": {
+                  "column": "reconciliationId"
+                },
+                "runId": {
+                  "column": "runId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ReconciliationItem"
+            }
+          },
+          "ReconciliationRun": {
+            "fields": {
+              "completedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "issues": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "matched": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "startedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ReconciliationRunStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "totalItems": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "runId"
+                  ]
+                },
+                "to": {
+                  "model": "ReconciliationItem",
+                  "namespace": "public"
+                }
+              },
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "completedAt": {
+                  "column": "completedAt"
+                },
+                "createdById": {
+                  "column": "createdById"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "issues": {
+                  "column": "issues"
+                },
+                "matched": {
+                  "column": "matched"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "startedAt": {
+                  "column": "startedAt"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "totalItems": {
+                  "column": "totalItems"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ReconciliationRun"
+            }
+          },
           "Refund": {
             "fields": {
               "amount": {
@@ -3479,6 +4259,174 @@
               },
               "namespaceId": "public",
               "table": "Refund"
+            }
+          },
+          "RoutingRule": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "currency": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentCurrency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "gateway": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentGateway",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMethod",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "priority": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "strategy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "RoutingStrategy",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "currency": {
+                  "column": "currency"
+                },
+                "gateway": {
+                  "column": "gateway"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "priority": {
+                  "column": "priority"
+                },
+                "strategy": {
+                  "column": "strategy"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "RoutingRule"
             }
           },
           "Settlement": {
@@ -4069,6 +5017,384 @@
               "namespaceId": "public",
               "table": "User"
             }
+          },
+          "WebhookDelivery": {
+            "fields": {
+              "attemptCount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deliveredAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "endpointId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastAttemptAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "lastError": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "nextAttemptAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "responseStatus": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "WebhookDeliveryStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "webhookEventId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "endpoint": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "endpointId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "MerchantWebhookEndpoint",
+                  "namespace": "public"
+                }
+              },
+              "event": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "webhookEventId"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "WebhookEvent",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "attemptCount": {
+                  "column": "attemptCount"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "deliveredAt": {
+                  "column": "deliveredAt"
+                },
+                "endpointId": {
+                  "column": "endpointId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastAttemptAt": {
+                  "column": "lastAttemptAt"
+                },
+                "lastError": {
+                  "column": "lastError"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "nextAttemptAt": {
+                  "column": "nextAttemptAt"
+                },
+                "responseStatus": {
+                  "column": "responseStatus"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "webhookEventId": {
+                  "column": "webhookEventId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "WebhookDelivery"
+            }
+          },
+          "WebhookEvent": {
+            "fields": {
+              "dedupeKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "direction": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "WebhookEventDirection",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "eventType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "gateway": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentGateway",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "merchantId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "payload": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "processedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "receivedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "WebhookEventStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "deliveries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "merchantId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "merchantId",
+                    "webhookEventId"
+                  ]
+                },
+                "to": {
+                  "model": "WebhookDelivery",
+                  "namespace": "public"
+                }
+              },
+              "merchant": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "merchantId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Merchant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "dedupeKey": {
+                  "column": "dedupeKey"
+                },
+                "direction": {
+                  "column": "direction"
+                },
+                "eventType": {
+                  "column": "eventType"
+                },
+                "gateway": {
+                  "column": "gateway"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "merchantId": {
+                  "column": "merchantId"
+                },
+                "payload": {
+                  "column": "payload"
+                },
+                "processedAt": {
+                  "column": "processedAt"
+                },
+                "receivedAt": {
+                  "column": "receivedAt"
+                },
+                "reference": {
+                  "column": "reference"
+                },
+                "status": {
+                  "column": "status"
+                }
+              },
+              "namespaceId": "public",
+              "table": "WebhookEvent"
+            }
           }
         }
       }
@@ -4209,6 +5535,158 @@
                 ]
               },
               "uniques": []
+            },
+            "CheckoutSession": {
+              "checks": [
+                {
+                  "expression": "\"currency\" IN ('NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF')",
+                  "name": "CheckoutSession_currency_check_b264fd08",
+                  "prefix": "CheckoutSession_currency_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 10,
+                    "scale": 2
+                  }
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentCurrency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "idempotencyKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "metadata": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "active"
+                  },
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "CheckoutSession_merchantId_idx_ee13c67b"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CheckoutSession"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "expiresAt"
+                  ],
+                  "name": "CheckoutSession_merchantId_expiresAt_idx_caeececb",
+                  "prefix": "CheckoutSession_merchantId_expiresAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "CheckoutSession_merchantId_idx_ee13c67b",
+                  "prefix": "CheckoutSession_merchantId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "idempotencyKey"
+                  ]
+                }
+              ]
             },
             "Customer": {
               "columns": {
@@ -4721,7 +6199,7 @@
                   "dataType": "pg/numeric",
                   "nullable": false,
                   "typeParams": {
-                    "precision": 10,
+                    "precision": 16,
                     "scale": 2
                   }
                 },
@@ -5621,6 +7099,118 @@
                   "columns": [
                     "merchantId",
                     "provider"
+                  ]
+                }
+              ]
+            },
+            "MerchantWebhookEndpoint": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "events": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "secretEncrypted": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "MerchantWebhookEndpoint_merchantId_idx_ee13c67b"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MerchantWebhookEndpoint"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "MerchantWebhookEndpoint_merchantId_idx_ee13c67b",
+                  "prefix": "MerchantWebhookEndpoint_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "isActive"
+                  ],
+                  "name": "MerchantWebhookEndpoint_merchantId_isActive_idx_4fb4ecff",
+                  "prefix": "MerchantWebhookEndpoint_merchantId_isActive_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
                   ]
                 }
               ]
@@ -6588,6 +8178,307 @@
                 }
               ]
             },
+            "ReconciliationItem": {
+              "checks": [
+                {
+                  "expression": "\"outcome\" IN ('matched', 'mismatch', 'pending', 'unavailable', 'missing_attempt')",
+                  "name": "ReconciliationItem_outcome_check_ae16aa17",
+                  "prefix": "ReconciliationItem_outcome_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "outcome": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ReconciliationOutcome",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "paymentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "reconciliationId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "runId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ReconciliationItem_merchantId_paymentId_reconciliation_7e764d6f"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId",
+                      "reconciliationId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ReconciliationItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "paymentId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Reconciliation"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ReconciliationItem_merchantId_runId_idx_812e4680"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "runId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ReconciliationItem"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ReconciliationRun"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "outcome",
+                    "createdAt"
+                  ],
+                  "name": "ReconciliationItem_merchantId_outcome_createdAt_idx_f5b4bb62",
+                  "prefix": "ReconciliationItem_merchantId_outcome_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "paymentId",
+                    "reconciliationId"
+                  ],
+                  "name": "ReconciliationItem_merchantId_paymentId_reconciliation_7e764d6f",
+                  "prefix": "ReconciliationItem_merchantId_paymentId_reconciliation",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "runId"
+                  ],
+                  "name": "ReconciliationItem_merchantId_runId_idx_812e4680",
+                  "prefix": "ReconciliationItem_merchantId_runId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "ReconciliationRun": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('RUNNING', 'COMPLETED', 'COMPLETED_WITH_ISSUES', 'FAILED')",
+                  "name": "ReconciliationRun_status_check_d236ec7f",
+                  "prefix": "ReconciliationRun_status_check"
+                }
+              ],
+              "columns": {
+                "completedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "issues": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "matched": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "startedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "RUNNING"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ReconciliationRunStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "totalItems": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ReconciliationRun_merchantId_idx_ee13c67b"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ReconciliationRun"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "ReconciliationRun_merchantId_idx_ee13c67b",
+                  "prefix": "ReconciliationRun_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "startedAt"
+                  ],
+                  "name": "ReconciliationRun_merchantId_startedAt_idx_3afd2ffb",
+                  "prefix": "ReconciliationRun_merchantId_startedAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "status",
+                    "startedAt"
+                  ],
+                  "name": "ReconciliationRun_merchantId_status_startedAt_idx_899ffed4",
+                  "prefix": "ReconciliationRun_merchantId_status_startedAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
+                  ]
+                }
+              ]
+            },
             "Refund": {
               "checks": [
                 {
@@ -6779,6 +8670,188 @@
                   "columns": [
                     "merchantId",
                     "idempotencyKey"
+                  ]
+                }
+              ]
+            },
+            "RoutingRule": {
+              "checks": [
+                {
+                  "expression": "\"currency\" IN ('NGN', 'USD', 'GHS', 'ZAR', 'KES', 'XOF')",
+                  "name": "RoutingRule_currency_check_b264fd08",
+                  "prefix": "RoutingRule_currency_check"
+                },
+                {
+                  "expression": "\"gateway\" IN ('paystack', 'flutterwave', 'monnify')",
+                  "name": "RoutingRule_gateway_check_d8484d3f",
+                  "prefix": "RoutingRule_gateway_check"
+                },
+                {
+                  "expression": "\"method\" IN ('card', 'bank', 'applePay', 'ussd', 'mobileMoney', 'bankTransfer')",
+                  "name": "RoutingRule_method_check_301c1061",
+                  "prefix": "RoutingRule_method_check"
+                },
+                {
+                  "expression": "\"strategy\" IN ('AUTOMATIC', 'MANUAL', 'HYBRID')",
+                  "name": "RoutingRule_strategy_check_b41a7091",
+                  "prefix": "RoutingRule_strategy_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "currency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentCurrency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "gateway": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentGateway",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMethod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "priority": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 100
+                  },
+                  "nullable": false
+                },
+                "strategy": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "AUTOMATIC"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "RoutingStrategy",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "RoutingRule_merchantId_idx_ee13c67b"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "RoutingRule"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "RoutingRule_merchantId_idx_ee13c67b",
+                  "prefix": "RoutingRule_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "isActive",
+                    "priority"
+                  ],
+                  "name": "RoutingRule_merchantId_isActive_priority_idx_30b20bbd",
+                  "prefix": "RoutingRule_merchantId_isActive_priority_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "name"
                   ]
                 }
               ]
@@ -7259,6 +9332,383 @@
                   ]
                 }
               ]
+            },
+            "WebhookDelivery": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('PENDING', 'DELIVERED', 'RETRYING', 'FAILED')",
+                  "name": "WebhookDelivery_status_check_9b2223f7",
+                  "prefix": "WebhookDelivery_status_check"
+                }
+              ],
+              "columns": {
+                "attemptCount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "deliveredAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "endpointId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastAttemptAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "lastError": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "nextAttemptAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "responseStatus": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "WebhookDeliveryStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "webhookEventId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "WebhookDelivery_merchantId_endpointId_idx_b8a55a60"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "endpointId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WebhookDelivery"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MerchantWebhookEndpoint"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "WebhookDelivery_merchantId_webhookEventId_idx_73a1d27a"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId",
+                      "webhookEventId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WebhookDelivery"
+                  },
+                  "target": {
+                    "columns": [
+                      "merchantId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WebhookEvent"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "endpointId"
+                  ],
+                  "name": "WebhookDelivery_merchantId_endpointId_idx_b8a55a60",
+                  "prefix": "WebhookDelivery_merchantId_endpointId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "status",
+                    "nextAttemptAt"
+                  ],
+                  "name": "WebhookDelivery_merchantId_status_nextAttemptAt_idx_2363fa2a",
+                  "prefix": "WebhookDelivery_merchantId_status_nextAttemptAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "webhookEventId"
+                  ],
+                  "name": "WebhookDelivery_merchantId_webhookEventId_idx_73a1d27a",
+                  "prefix": "WebhookDelivery_merchantId_webhookEventId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "webhookEventId",
+                    "endpointId"
+                  ]
+                }
+              ]
+            },
+            "WebhookEvent": {
+              "checks": [
+                {
+                  "expression": "\"direction\" IN ('INCOMING', 'OUTGOING')",
+                  "name": "WebhookEvent_direction_check_fab8ce62",
+                  "prefix": "WebhookEvent_direction_check"
+                },
+                {
+                  "expression": "\"gateway\" IN ('paystack', 'flutterwave', 'monnify')",
+                  "name": "WebhookEvent_gateway_check_d8484d3f",
+                  "prefix": "WebhookEvent_gateway_check"
+                },
+                {
+                  "expression": "\"status\" IN ('RECEIVED', 'PROCESSING', 'PROCESSED', 'FAILED')",
+                  "name": "WebhookEvent_status_check_9eba03e5",
+                  "prefix": "WebhookEvent_status_check"
+                }
+              ],
+              "columns": {
+                "dedupeKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "direction": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "WebhookEventDirection",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "eventType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "gateway": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentGateway",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "merchantId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "payload": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": false
+                },
+                "processedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "receivedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "RECEIVED"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "WebhookEventStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "WebhookEvent_merchantId_idx_ee13c67b"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "merchantId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "WebhookEvent"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Merchant"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "direction",
+                    "receivedAt"
+                  ],
+                  "name": "WebhookEvent_merchantId_direction_receivedAt_idx_11143e97",
+                  "prefix": "WebhookEvent_merchantId_direction_receivedAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId"
+                  ],
+                  "name": "WebhookEvent_merchantId_idx_ee13c67b",
+                  "prefix": "WebhookEvent_merchantId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "status",
+                    "receivedAt"
+                  ],
+                  "name": "WebhookEvent_merchantId_status_receivedAt_idx_6de4e9a7",
+                  "prefix": "WebhookEvent_merchantId_status_receivedAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "merchantId",
+                    "dedupeKey"
+                  ]
+                },
+                {
+                  "columns": [
+                    "merchantId",
+                    "id"
+                  ]
+                }
+              ]
             }
           },
           "valueSet": {
@@ -7402,6 +9852,15 @@
                 "missing_attempt"
               ]
             },
+            "ReconciliationRunStatus": {
+              "kind": "valueSet",
+              "values": [
+                "RUNNING",
+                "COMPLETED",
+                "COMPLETED_WITH_ISSUES",
+                "FAILED"
+              ]
+            },
             "RefundStatus": {
               "kind": "valueSet",
               "values": [
@@ -7412,12 +9871,45 @@
                 "unknown"
               ]
             },
+            "RoutingStrategy": {
+              "kind": "valueSet",
+              "values": [
+                "AUTOMATIC",
+                "MANUAL",
+                "HYBRID"
+              ]
+            },
             "SettlementStatus": {
               "kind": "valueSet",
               "values": [
                 "pending",
                 "reported_received",
                 "discrepancy"
+              ]
+            },
+            "WebhookDeliveryStatus": {
+              "kind": "valueSet",
+              "values": [
+                "PENDING",
+                "DELIVERED",
+                "RETRYING",
+                "FAILED"
+              ]
+            },
+            "WebhookEventDirection": {
+              "kind": "valueSet",
+              "values": [
+                "INCOMING",
+                "OUTGOING"
+              ]
+            },
+            "WebhookEventStatus": {
+              "kind": "valueSet",
+              "values": [
+                "RECEIVED",
+                "PROCESSING",
+                "PROCESSED",
+                "FAILED"
               ]
             }
           }
@@ -7426,10 +9918,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1284dccddcd268078786f573462b510f2801109b281ac71558d4ef4fcceb60fc"
+    "storageHash": "8d352ada656fd2f14d4ce84c7703b1fa3c0e6c4f9ac4fc71db053c0f7c565405"
   },
   "execution": {
-    "executionHash": "bc3680e9beedd3c0bafd5e1ea156906a3a4bfa71fa27560701c7febd77ad2611",
+    "executionHash": "aaca96e19a0eebdfcc217d29b32918112038ffe44e12e50254454adc4dcc623e",
     "mutations": {
       "defaults": [
         {
@@ -7440,6 +9932,38 @@
           "ref": {
             "entry": "AuditLog",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "CheckoutSession",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "CheckoutSession",
+            "field": "updatedAt",
             "namespace": "public"
           }
         },
@@ -7695,6 +10219,38 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "MerchantWebhookEndpoint",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "MerchantWebhookEndpoint",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "Payment",
             "field": "id",
             "namespace": "public"
@@ -7813,6 +10369,28 @@
             "kind": "generator"
           },
           "ref": {
+            "entry": "ReconciliationItem",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "ReconciliationRun",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
             "entry": "Refund",
             "field": "id",
             "namespace": "public"
@@ -7835,6 +10413,38 @@
           },
           "ref": {
             "entry": "Refund",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "RoutingRule",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "RoutingRule",
             "field": "updatedAt",
             "namespace": "public"
           }
@@ -7890,6 +10500,49 @@
           "ref": {
             "entry": "User",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "WebhookDelivery",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "WebhookDelivery",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "WebhookEvent",
+            "field": "id",
             "namespace": "public"
           }
         }

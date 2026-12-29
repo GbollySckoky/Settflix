@@ -10,6 +10,7 @@ import { PaymentAccess } from '../../payment/application/payment-access.js';
 import { PaymentRepository } from '../../payment/domain/repository/payment.repository.js';
 import { PaymentAttemptRepository } from '../../payment/domain/repository/payment-attempt.repository.js';
 import { compare, ReconciliationRepository } from '../domain/reconciliation.js';
+import type { Pagination } from '../../../common/pagination.js';
 
 @Injectable()
 export class ReconciliationService {
@@ -69,5 +70,61 @@ export class ReconciliationService {
   ) {
     await this.access.check(userId, merchantId);
     return this.checks.list(merchantId, filters);
+  }
+
+  async runBatch(userId: string, merchantId: string, paymentIds: string[]) {
+    await this.access.check(userId, merchantId);
+    const unique = [...new Set(paymentIds)];
+    const payments = await Promise.all(
+      unique.map((paymentId) =>
+        this.payments.getTransactionDetails(merchantId, paymentId),
+      ),
+    );
+    if (payments.some((payment) => !payment))
+      throw new NotFoundException('One or more payments were not found');
+    const run = await this.checks.createRun(merchantId, userId, unique.length);
+    let matched = 0;
+    let issues = 0;
+    for (let offset = 0; offset < unique.length; offset += 5) {
+      await Promise.all(
+        unique.slice(offset, offset + 5).map(async (paymentId) => {
+          try {
+            const item = await this.run(userId, merchantId, paymentId);
+            if (item.outcome === 'matched') matched++;
+            else issues++;
+            await this.checks.addRunItem({
+              merchantId,
+              runId: run.id,
+              paymentId,
+              reconciliationId: item.id,
+              outcome: item.outcome,
+              reason: item.reason,
+            });
+          } catch {
+            issues++;
+            await this.checks.addRunItem({
+              merchantId,
+              runId: run.id,
+              paymentId,
+              reconciliationId: null,
+              outcome: 'unavailable',
+              reason: 'Could not complete this payment check',
+            });
+          }
+        }),
+      );
+    }
+    await this.checks.finishRun(merchantId, run.id, matched, issues);
+    return this.checks.runDetails(merchantId, run.id);
+  }
+
+  async listRuns(userId: string, merchantId: string, filters: Pagination) {
+    await this.access.check(userId, merchantId);
+    return this.checks.listRuns(merchantId, filters);
+  }
+
+  async runDetails(userId: string, merchantId: string, runId: string) {
+    await this.access.check(userId, merchantId);
+    return this.checks.runDetails(merchantId, runId);
   }
 }
