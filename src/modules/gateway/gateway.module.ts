@@ -6,10 +6,15 @@ import { GatewayResolver } from './application/gateway-resolver.service.js';
 import { PaystackAdapter } from './infrastructure/paystack.adapter.js';
 import { FlutterwaveAdapter } from './infrastructure/flutterwave.adapter.js';
 import { MonnifyAdapter } from './infrastructure/monnify.adapter.js';
+import { ProviderConnectionController } from './presentation/provider-connection.controller.js';
+import { ProviderConnectionService } from './application/provider-connection.service.js';
+import { MerchantModule } from '../merchant/merchant.module.js';
 @Module({
-  imports: [ConfigModule, MerchantProviderModule],
+  imports: [ConfigModule, MerchantModule, MerchantProviderModule],
+  controllers: [ProviderConnectionController],
   providers: [
     GatewayRoutingService,
+    ProviderConnectionService,
     GatewayResolver,
     PaystackAdapter,
     FlutterwaveAdapter,

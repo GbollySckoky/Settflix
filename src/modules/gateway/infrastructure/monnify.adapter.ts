@@ -39,25 +39,34 @@ export class MonnifyAdapter extends GatewayHttp implements PaymentGatewayPort {
     super.validate(method, currency);
   }
   private async call(path: string, body?: object) {
-    const base =
-      this.config.get('MONNIFY_ENV') === 'live'
-        ? 'https://api.monnify.com/api/'
-        : 'https://sandbox.monnify.com/api/';
+    const base = this.baseUrl;
+    const token = await this.authenticate();
+    const result = await this.request(base + path, 'Bearer ' + token, body);
+    if (result.requestSuccessful !== true) invalid();
+    return object(result.responseBody);
+  }
+  private get baseUrl() {
+    return this.config.get('MONNIFY_ENV') === 'live'
+      ? 'https://api.monnify.com/api/'
+      : 'https://sandbox.monnify.com/api/';
+  }
+  private async authenticate() {
     const credentials = Buffer.from(
       this.setting('MONNIFY_API_KEY') +
         ':' +
         this.setting('MONNIFY_SECRET_KEY'),
     ).toString('base64');
     const login = await this.request(
-      base + 'v1/auth/login',
+      this.baseUrl + 'v1/auth/login',
       'Basic ' + credentials,
       {},
     );
     if (login.requestSuccessful !== true) invalid();
-    const token = field(object(login.responseBody).accessToken);
-    const result = await this.request(base + path, 'Bearer ' + token, body);
-    if (result.requestSuccessful !== true) invalid();
-    return object(result.responseBody);
+    return field(object(login.responseBody).accessToken);
+  }
+  async verifyCredentials() {
+    this.setting('MONNIFY_CONTRACT_CODE');
+    await this.authenticate();
   }
   async initialize(order: GatewayOrder) {
     const { reference, email, name, amount, currency, paymentMethod } = order;

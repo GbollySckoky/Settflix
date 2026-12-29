@@ -39,6 +39,13 @@ export class PaystackAdapter extends GatewayHttp implements PaymentGatewayPort {
     if (result.status !== true) invalid();
     return object(result.data);
   }
+  async verifyCredentials() {
+    const result = await this.request(
+      'https://api.paystack.co/transaction?perPage=1&page=1',
+      'Bearer ' + this.setting('PAYSTACK_SECRET_KEY'),
+    );
+    if (result.status !== true || !Array.isArray(result.data)) invalid();
+  }
   async initialize(order: GatewayOrder) {
     const { reference, email, amount, currency, paymentMethod } = order;
     const data = await this.call('/initialize', {

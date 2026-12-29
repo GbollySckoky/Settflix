@@ -27,6 +27,7 @@ export type Verification =
       providerReference: string;
     };
 export interface PaymentGatewayPort {
+  verifyCredentials(): Promise<void>;
   validateRefund(amount: string, total: string, currency: string): void;
   refund(input: RefundRequest): Promise<RefundResponse>;
   refundStatus(
