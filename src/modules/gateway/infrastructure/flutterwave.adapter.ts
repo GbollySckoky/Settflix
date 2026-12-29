@@ -43,6 +43,13 @@ export class FlutterwaveAdapter
     if (result.status !== 'success') invalid();
     return object(result.data);
   }
+  async verifyCredentials() {
+    const result = await this.request(
+      'https://api.flutterwave.com/v3/balances',
+      'Bearer ' + this.setting('FLUTTERWAVE_SECRET_KEY'),
+    );
+    if (result.status !== 'success' || !Array.isArray(result.data)) invalid();
+  }
   async initialize(order: GatewayOrder) {
     const { reference, email, name, amount, currency, paymentMethod } = order;
     const data = await this.call('payments', {
