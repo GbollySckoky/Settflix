@@ -17,6 +17,7 @@ import {
   ApiTags,
   ApiBearerAuth,
   ApiOperation,
+  ApiProperty,
   PartialType,
   PickType,
 } from '@nestjs/swagger';
@@ -24,6 +25,7 @@ import { DashboardStore } from '../../../../infrastructure/database/dashboard-st
 import { MerchantRepository } from '../../domain/repository/merchant.repository.js';
 import { MerchantRole } from '../../domain/enum/merchant.role.js';
 import { MerchantDto, InviteMemberDto } from '../dto/merchant.dto.js';
+import { IsInt, Max, Min } from 'class-validator';
 import { PaginationDto } from '../../../../common/presentation/dto/pagination.dto.js';
 import {
   AttemptsDto,
@@ -33,6 +35,17 @@ class ProfileDto extends PartialType(MerchantDto, {
   skipNullProperties: false,
 }) {}
 class MemberRoleDto extends PickType(InviteMemberDto, ['role'] as const) {}
+class RoutingPriorityDto {
+  @ApiProperty({
+    minimum: 1,
+    maximum: 1000,
+    description: 'Lower numbers are tried first during automatic checkout.',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  priority: number;
+}
 type ReqUser = { user: { userId: string } };
 @ApiTags('Merchant dashboard')
 @Controller('merchants/:merchantId')
@@ -94,6 +107,32 @@ export class MerchantDashboardController {
     @Param('memberId', ParseUUIDPipe) memberId: string,
   ) {
     return this.store.member(req.user.userId, id, memberId);
+  }
+  @Get('routing')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'View this merchant’s payment gateway routing order',
+  })
+  async routing(
+    @Req() req: ReqUser,
+    @Param('merchantId', ParseUUIDPipe) id: string,
+  ) {
+    await this.access(req, id);
+    return this.store.routing(id);
+  }
+  @Patch('routing/:providerId')
+  @ApiOperation({
+    summary:
+      'Set routing priority for one of this merchant’s gateways as owner',
+    description: 'Lower priorities are tried first for automatic checkout.',
+  })
+  priority(
+    @Req() req: ReqUser,
+    @Param('merchantId', ParseUUIDPipe) id: string,
+    @Param('providerId', ParseUUIDPipe) providerId: string,
+    @Body() dto: RoutingPriorityDto,
+  ) {
+    return this.store.priority(req.user.userId, id, providerId, dto.priority);
   }
   @Get('invitations')
   @Header('Cache-Control', 'no-store')
