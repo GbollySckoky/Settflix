@@ -36,7 +36,14 @@ export class PaystackAdapter extends GatewayHttp implements PaymentGatewayPort {
       'Bearer ' + this.setting('PAYSTACK_SECRET_KEY'),
       body,
     );
-    if (result.status !== true) invalid();
+    if (result.status !== true) {
+      this.logRejectedProviderResponse(
+        'paystack',
+        resource + path,
+        result,
+      );
+      invalid();
+    }
     return object(result.data);
   }
   async verifyCredentials() {
@@ -56,7 +63,22 @@ export class PaystackAdapter extends GatewayHttp implements PaymentGatewayPort {
       channels: [this.channels[paymentMethod]],
       callback_url: this.redirect,
     });
-    if (data.reference !== reference) invalid();
+    const referenceMatches = data.reference === reference;
+    const hasSecureAuthorizationUrl =
+      typeof data.authorization_url === 'string' &&
+      URL.canParse(data.authorization_url) &&
+      new URL(data.authorization_url).protocol === 'https:';
+    if (!referenceMatches || !hasSecureAuthorizationUrl) {
+      this.logRejectedProviderResponse('paystack', 'transaction/initialize', {
+        status: 'accepted',
+        message: 'Paystack initialization response failed validation',
+        data,
+      }, {
+        referenceMatches,
+        hasSecureAuthorizationUrl,
+      });
+      invalid();
+    }
     return {
       checkoutUrl: url(data.authorization_url),
       providerReference: reference,
