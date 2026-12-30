@@ -46,7 +46,10 @@ it.each([
     expect.objectContaining({
       from,
       to: 'user@example.com',
-      text: expect.stringContaining('123456'),
+      subject: 'Verify your email for Settlix',
+      text: expect.stringContaining('expires in 10 minutes'),
+      html: expect.stringContaining('123456'),
+      attachments: [expect.objectContaining({ contentId: 'settlix-logo' })],
     }),
   );
 });

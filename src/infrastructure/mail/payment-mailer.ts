@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { mailDate, mailMoney, mailName, renderMail } from './mail-template.js';
 import { PrismaService } from '../database/prisma.service.js';
 import {
   mailLabel,
@@ -44,24 +45,43 @@ export class PaymentMailer {
       throw new Error('Payment recipient unavailable');
     const success = status === 'success';
     const date = payment.paidAt ?? attempt.completedAt;
+    const merchantName = mailLabel(merchant.businessName);
+    const details: [string, string][] = [
+      ['Merchant', merchantName],
+      ['Reference', mailLabel(payment.reference)],
+      ['Payment provider', mailName(attempt.paymentGateway)],
+    ];
+    if (date) details.push(['Date', mailDate(date)]);
     return [
       {
         email: customer.email,
-        subject: success
-          ? 'Settlix payment receipt'
-          : 'Settlix payment attempt failed',
-        text: [
-          success
-            ? 'Your payment was successful.'
-            : 'This payment attempt failed. Check your checkout status before retrying.',
-          'Merchant: ' + mailLabel(merchant.businessName),
-          'Amount: ' + payment.currency + ' ' + payment.amount,
-          'Reference: ' + mailLabel(payment.reference),
-          'Gateway: ' + attempt.paymentGateway,
-          date ? 'Date: ' + date.toISOString() : '',
-        ]
-          .filter(Boolean)
-          .join('\n'),
+        ...renderMail({
+          ...(success
+            ? {
+                subject: 'Your payment receipt from ' + merchantName,
+                preview: 'Your payment was successful. Here is your receipt.',
+                label: 'Payment successful',
+                title: 'Thank you for your payment',
+                tone: 'success' as const,
+                paragraphs: [
+                  `Your payment to ${merchantName} was successful. Keep this email as your receipt.`,
+                ],
+                note: `Questions about your order? Contact ${merchantName} and quote the reference above.`,
+              }
+            : {
+                subject: `Your payment to ${merchantName} failed`,
+                preview: 'Check your checkout status before you try again.',
+                label: 'Payment failed',
+                title: 'Your payment did not go through',
+                tone: 'error' as const,
+                paragraphs: [
+                  `We could not complete your payment to ${merchantName}. Check the status on your checkout page before you try again.`,
+                ],
+                note: `If money has left your account, do not pay again. Contact ${merchantName} and quote the reference above.`,
+              }),
+          amount: mailMoney(payment.currency, payment.amount),
+          details,
+        }),
       },
     ];
   }

@@ -1,4 +1,7 @@
 import { isEmail } from 'class-validator';
+import { VERIFICATION_CODE_EXPIRATION_MINUTES } from '../../modules/auth/domain/auth.constant.js';
+import { staffInviteMail, verificationMail } from './auth-mail.js';
+import { LOGO_CONTENT_ID, LOGO_PNG_BASE64 } from './mail-logo.js';
 import type { MailMessage } from './mail.queue.js';
 // adds jobs to the queue.
 import {
@@ -18,6 +21,16 @@ import {
   SEND_VERIFICATION_EMAIL_JOB,
   type VerificationEmailJobData,
 } from './mail.queue.js';
+
+// Shown in the email header. Embedded, so it loads without a public image host.
+const attachments = [
+  {
+    content: LOGO_PNG_BASE64,
+    filename: 'settlix.png',
+    contentType: 'image/png',
+    contentId: LOGO_CONTENT_ID,
+  },
+];
 
 @Injectable()
 export class MailService {
@@ -59,15 +72,7 @@ export class MailService {
   }
   async deliverStaffInvite({ id, email, token }: StaffInviteJob) {
     await this.deliverMessage(
-      {
-        email,
-        subject: 'Settlix staff invitation',
-        text: [
-          'Use this invitation token on the Settlix staff signup page within 24 hours:',
-          token,
-          'If you did not expect this invitation, ignore this message.',
-        ].join('\n'),
-      },
+      { email, ...staffInviteMail(token) },
       'staff-invite-' + id,
     );
   }
@@ -91,8 +96,12 @@ export class MailService {
     const { error } = await this.resend.emails.send({
       from: this.authFromEmail,
       to: email,
-      subject: 'Settflix verification code',
-      text: 'Your verification code is ' + verificationCode,
+      // The constant is in milliseconds, despite its name.
+      ...verificationMail(
+        verificationCode,
+        VERIFICATION_CODE_EXPIRATION_MINUTES / 60_000,
+      ),
+      attachments,
     });
     if (error)
       throw new ServiceUnavailableException(
@@ -101,13 +110,13 @@ export class MailService {
   }
 
   async deliverMessage(
-    { email, subject, text }: MailMessage,
+    { email, subject, text, html }: MailMessage,
     idempotencyKey: string,
   ) {
     if (!isEmail(email) || /[\r\n]/.test(email + subject))
       throw new ServiceUnavailableException('Invalid transactional email');
     const { error } = await this.resend.emails.send(
-      { from: this.fromEmail, to: email, subject, text },
+      { from: this.fromEmail, to: email, subject, text, html, attachments },
       { idempotencyKey },
     );
     if (error) {
@@ -119,9 +128,9 @@ export class MailService {
           : undefined;
       this.logger.error({
         message: 'Resend email delivery failed',
-        operation: idempotencyKey.startsWith('staff-invite-')
-          ? 'staff-invite'
-          : 'transactional',
+        operation:
+          /^(staff|merchant)-invite(?=-)/.exec(idempotencyKey)?.[0] ??
+          'transactional',
         statusCode: error.statusCode,
         errorCode: error.name,
         reason,

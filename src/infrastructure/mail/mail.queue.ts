@@ -47,6 +47,7 @@ export interface MailMessage {
   email: string;
   subject: string;
   text: string;
+  html: string;
 }
 export const STAFF_INVITE = 'staff-invitation';
 export type StaffInviteJob = { email: string; token: string; id: string };
