@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { SessionAccess } from '../auth/application/session-access.js';
 import { DashboardStore } from '../../infrastructure/database/dashboard-store.js';
 import { MerchantRole } from './domain/enum/merchant.role.js';
@@ -12,7 +13,6 @@ import request from 'supertest';
 import { expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
-import { AccountMailer } from '../../infrastructure/mail/account-mailer.js';
 import { MerchantRepository } from './domain/repository/merchant.repository.js';
 import { CustomValidationPipe } from '../../common/presentation/pipe/validation.pipe.js';
 
@@ -25,6 +25,7 @@ it('authenticates merchant requests, paginates lists and binds invitations to th
     .mockResolvedValue(new Page([], 0, { page: 1, limit: 20 }));
   const invite = vi.fn().mockResolvedValue({ id: 'i1' });
   const send = vi.fn();
+  const revokePending = vi.fn();
   const key = 'test-only';
   const dashboard = {
     profile: vi.fn(),
@@ -45,16 +46,16 @@ it('authenticates merchant requests, paginates lists and binds invitations to th
     .overrideProvider(ConfigService)
     .useValue(new ConfigService({ JWT_SECRET_KEY: key }))
     .overrideProvider(MailService)
-    .useValue({})
-    .overrideProvider(AccountMailer)
-    .useValue({ send })
+    .useValue({ deliverMessage: send })
     .overrideProvider(MerchantRepository)
     .useValue({
       getMemberRole,
       invite,
+      revokePending,
       findForUser,
       GetMerchantMembers,
       isMember: async () => true,
+      findMerchantById: async () => ({ businessName: 'Demo <Store>' }),
     })
     .compile();
   const app = module.createNestApplication();
@@ -152,10 +153,22 @@ it('authenticates merchant requests, paginates lists and binds invitations to th
       }),
     );
     expect(send).toHaveBeenCalledOnce();
-    const rawToken = send.mock.calls[0][2].split('\n').at(-1);
-    expect(rawToken).toMatch(/^[a-f0-9]{64}$/);
+    const [message, idempotencyKey] = send.mock.calls[0];
+    expect(idempotencyKey).toBe('merchant-invite-i1');
+    expect(message.email).toBe(body.email);
+    const rawToken = message.text.match(/^[a-f0-9]{64}$/m)?.[0];
+    expect(message.html).toContain(rawToken);
+    expect(message.html).toContain('Join Demo &lt;Store&gt; on Settlix');
+    expect(message.text).toContain('Your role: Viewer');
     expect(invite.mock.calls[0][0].tokenHash).toBe(
       createHash('sha256').update(rawToken).digest('hex'),
+    );
+    expect(revokePending).not.toHaveBeenCalled();
+
+    send.mockRejectedValueOnce(new ServiceUnavailableException());
+    await post().send(body).expect(503);
+    expect(revokePending).toHaveBeenCalledExactlyOnceWith(
+      invite.mock.calls[1][0].tokenHash,
     );
   } finally {
     await app.close();
