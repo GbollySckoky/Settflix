@@ -18,9 +18,16 @@ export function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) invalid();
   return value as Record<string, unknown>;
 }
-export function url(value: unknown) {
+export function url(value: unknown, allowLoopbackHttp = false) {
   const link = field(value);
-  if (!URL.canParse(link) || new URL(link).protocol !== 'https:') invalid();
+  if (!URL.canParse(link)) invalid();
+  const parsed = new URL(link);
+  const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+  const isAllowedLoopbackHttp =
+    allowLoopbackHttp &&
+    parsed.protocol === 'http:' &&
+    loopbackHosts.has(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !isAllowedLoopbackHttp) invalid();
   return link;
 }
 export { minor } from '../domain/amount.js';
@@ -37,7 +44,10 @@ export abstract class GatewayHttp {
     return value;
   }
   protected get redirect() {
-    return url(this.setting('PAYMENT_REDIRECT_URL'));
+    return url(
+      this.setting('PAYMENT_REDIRECT_URL'),
+      this.config.get<string>('ALLOW_LOCAL_HTTP_REDIRECTS')?.trim() === 'true',
+    );
   }
   validate(method: PaymentMethod, currency: PaymentCurrency) {
     if (!this.channels[method] || currency === 'XOF')

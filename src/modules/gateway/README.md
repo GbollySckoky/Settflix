@@ -5,7 +5,7 @@ The platform uses one account per gateway across merchants. MerchantProvider con
 ## Setup
 
 1. Check the database schema against the emitted Prisma contract. For a database already using the merchant-provider schema, scripts/add-payment-attempt-checkout-url.sql adds the nullable checkout URL column. It does not install the rest of the schema.
-2. Set PAYMENT_REDIRECT_URL to the HTTPS return page on the guest checkout frontend. Set the provider credentials shown in .env.example. Start with test keys. MONNIFY_ENV defaults to sandbox and accepts live for production.
+2. Set PAYMENT_REDIRECT_URL to the HTTPS return page on the guest checkout frontend. For local development only, set ALLOW_LOCAL_HTTP_REDIRECTS=true to permit an HTTP loopback URL such as http://localhost:5173/checkout/return. Keep it false in production. Set the provider credentials shown in .env.example. Start with test keys. MONNIFY_ENV defaults to sandbox and accepts live for production.
 3. The merchant owner registers a provider with `POST /merchants/{merchantId}/providers`, verifies Settlix's configured account with `POST /merchants/{merchantId}/providers/{providerId}/verify`, then enables it with `PATCH /merchants/{merchantId}/providers/{providerId}` and `{ "isActive": true }`. No customer login is required. XOF is currently excluded. Monnify accepts NGN card or transfer and USD card when enabled. Gateway accounts must support the requested method and currency.
 
 Owners can inspect routing with `GET /merchants/{merchantId}/routing` and set a provider's priority with `PATCH /merchants/{merchantId}/routing/{providerId}` and `{ "priority": 10 }`. Lower numbers are tried first. Priorities must be integers from 1 through 1000.
