@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { randomBytes, createHash, randomUUID } from 'node:crypto';
 import { hash } from 'bcrypt';
 import { DashboardStore } from '../../../infrastructure/database/dashboard-store.js';
+import { passwordResetMail } from '../../../infrastructure/mail/auth-mail.js';
 import { MailService } from '../../../infrastructure/mail/mail.service.js';
 type App = 'merchant' | 'staff';
 const config = {
@@ -39,16 +40,7 @@ export class PasswordRecovery {
     if (issued.rows.length) {
       try {
         await this.mail.deliverMessage(
-          {
-            email,
-            subject: 'Settlix ' + app + ' password reset',
-            text:
-              'Use this single-use ' +
-              app +
-              ' reset token within 15 minutes:\n' +
-              token +
-              '\nIgnore this message if you did not request a reset.',
-          },
+          { email, ...passwordResetMail(app, token) },
           randomUUID(),
         );
       } catch {

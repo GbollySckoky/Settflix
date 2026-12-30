@@ -1,7 +1,14 @@
 import type { Pagination } from '../../../../common/pagination.js';
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { AccountMailer } from '../../../../infrastructure/mail/account-mailer.js';
+import { merchantInviteMail } from '../../../../infrastructure/mail/auth-mail.js';
+import { mailLabel } from '../../../../infrastructure/mail/mail.queue.js';
+import { mailName } from '../../../../infrastructure/mail/mail-template.js';
+import { MailService } from '../../../../infrastructure/mail/mail.service.js';
 import type { NewInvitation } from '../../domain/entities/merchant.entity.js';
 import { MerchantRepository } from '../../domain/repository/merchant.repository.js';
 
@@ -9,7 +16,7 @@ import { MerchantRepository } from '../../domain/repository/merchant.repository.
 export class MerchantMemberUseCase {
   constructor(
     private readonly merchants: MerchantRepository,
-    private readonly mail: AccountMailer,
+    private readonly mail: MailService,
   ) {}
   async invite(
     invitedById: string,
@@ -30,19 +37,19 @@ export class MerchantMemberUseCase {
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
     try {
-      await this.mail.send(
-        email,
-        'Settflix merchant invitation',
-        [
-          'You have been invited to join merchant ' +
-            merchantId +
-            ' as ' +
-            input.role +
-            '.',
-          'Sign in with this email address or register using this invitation token and verify your email.',
-          'Use this invitation token within 24 hours to join:',
-          token,
-        ].join('\n'),
+      const merchant = await this.merchants.findMerchantById(merchantId);
+      if (!merchant) throw new NotFoundException('Merchant not found');
+      // Deliver directly, so a failure revokes the invite and reaches the owner.
+      await this.mail.deliverMessage(
+        {
+          email,
+          ...merchantInviteMail(
+            mailLabel(merchant.businessName),
+            mailName(String(input.role)),
+            token,
+          ),
+        },
+        'merchant-invite-' + invite.id,
       );
       return invite;
     } catch (error) {

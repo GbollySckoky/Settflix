@@ -12,6 +12,8 @@ it('isolates team changes, checkout reports, access suspension and password rese
   const store = new DashboardStore();
   const query = db.query.bind(db);
   const deliverMessage = vi.fn();
+  const resetToken = (call: number): string =>
+    deliverMessage.mock.calls[call][0].text.match(/^[a-f0-9]{64}$/m)[0];
   const reset = new PasswordRecovery(store, {
     deliverMessage,
   } as unknown as MailService);
@@ -73,7 +75,7 @@ INSERT INTO "PlatformAdmin" VALUES ('s','staff@example.com',true,'staff',true);
     ).toBe(1);
     const email = 'staff@example.com';
     await reset.request('merchant', email);
-    const token = deliverMessage.mock.calls[0][0].text.split('\n')[1];
+    const token = resetToken(0);
     await expect(
       reset.reset('staff', token, 'a new password'),
     ).rejects.toThrow();
@@ -85,11 +87,7 @@ INSERT INTO "PlatformAdmin" VALUES ('s','staff@example.com',true,'staff',true);
       (await query('SELECT "passwordHash" FROM "PlatformAdmin"')).rows[0],
     ).toEqual({ passwordHash: 'staff' });
     await reset.request('staff', email);
-    await reset.reset(
-      'staff',
-      deliverMessage.mock.calls[1][0].text.split('\n')[1],
-      'staff password',
-    );
+    await reset.reset('staff', resetToken(1), 'staff password');
     const user = {
       whereUnique: vi.fn().mockReturnThis(),
       select: vi.fn().mockReturnThis(),
