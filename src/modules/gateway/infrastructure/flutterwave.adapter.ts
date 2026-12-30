@@ -40,7 +40,10 @@ export class FlutterwaveAdapter
     );
     if (path.startsWith('refunds/') && result.amount_refunded !== undefined)
       return result;
-    if (result.status !== 'success') invalid();
+    if (result.status !== 'success') {
+      this.logRejectedProviderResponse('flutterwave', path, result);
+      invalid();
+    }
     return object(result.data);
   }
   async verifyCredentials() {

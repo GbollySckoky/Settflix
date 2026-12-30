@@ -1,6 +1,7 @@
 import {
   BadGatewayException,
   BadRequestException,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
@@ -32,6 +33,7 @@ export function url(value: unknown, allowLoopbackHttp = false) {
 }
 export { minor } from '../domain/amount.js';
 export abstract class GatewayHttp {
+  private readonly logger = new Logger(GatewayHttp.name);
   constructor(protected readonly config: ConfigService) {}
   protected abstract channels: Partial<Record<PaymentMethod, string>>;
   protected abstract keys: string[];
@@ -47,6 +49,42 @@ export abstract class GatewayHttp {
     return url(
       this.setting('PAYMENT_REDIRECT_URL'),
       this.config.get<string>('ALLOW_LOCAL_HTTP_REDIRECTS')?.trim() === 'true',
+    );
+  }
+  protected logRejectedProviderResponse(
+    provider: string,
+    operation: string,
+    response: Record<string, unknown>,
+    checks: Record<string, boolean> = {},
+  ) {
+    const data = response.data;
+    const dataKeys =
+      data && typeof data === 'object' && !Array.isArray(data)
+        ? Object.keys(data)
+        : [];
+    const message =
+      typeof response.message === 'string'
+        ? response.message
+            .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
+            .replace(/\+?\d[\d\s().-]{6,}\d/g, '[phone]')
+            .replace(/https?:\/\/\S+/gi, '[url]')
+            .slice(0, 240)
+        : undefined;
+    this.logger.warn(
+      JSON.stringify({
+        event: 'payment_gateway_response_rejected',
+        provider,
+        operation,
+        providerStatus:
+          typeof response.status === 'string' ||
+          typeof response.status === 'boolean'
+            ? response.status
+            : typeof response.status,
+        providerMessage: message,
+        responseFields: Object.keys(response),
+        dataFields: dataKeys,
+        ...checks,
+      }),
     );
   }
   validate(method: PaymentMethod, currency: PaymentCurrency) {
